@@ -92,7 +92,8 @@ export const getProject = (slug) => get(`/public/projects/${encodeURIComponent(s
 export const getFaqs = () => get('/public/faqs');
 export const getNotices = () => get('/public/notices');
 export const getPage = (slug) => get(`/public/pages/${encodeURIComponent(slug)}`);
-export const applyForMembership = ({ name, phone }) => send('POST', '/public/member-applications', { name, phone });
+// Sign-up works only after staff approve this request, with the same email and mobile number.
+export const applyForMembership = ({ name, email, phone, address }) => send('POST', '/public/member-applications', { name, email, phone, address });
 
 // ---------- Account ----------
 async function startSession(path, body) {

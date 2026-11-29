@@ -28,7 +28,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Create a website account",
+        "summary": "Create a website account (approved members only)",
         "description": "Public",
         "parameters": [],
         "requestBody": {
@@ -825,6 +825,10 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -858,7 +862,8 @@
                 },
                 "required": [
                   "name",
-                  "phone"
+                  "phone",
+                  "email"
                 ],
                 "additionalProperties": false
               }
@@ -2812,6 +2817,20 @@
                       }
                     ]
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -2969,6 +2988,20 @@
                       }
                     ]
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -3085,6 +3118,20 @@
                       {
                         "type": "string",
                         "maxLength": 20
+                      }
+                    ]
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
                       }
                     ]
                   },
@@ -3399,6 +3446,20 @@
                       }
                     ]
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -3556,6 +3617,20 @@
                       }
                     ]
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -3672,6 +3747,20 @@
                       {
                         "type": "string",
                         "maxLength": 20
+                      }
+                    ]
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
                       }
                     ]
                   },
@@ -3998,6 +4087,20 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -4079,6 +4182,20 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -4159,7 +4276,7 @@
         "tags": [
           "Lead members"
         ],
-        "summary": "Accept a lead: it becomes an active member",
+        "summary": "Approve a request: it becomes an active member, who can then sign up",
         "description": "Staff with permission members.create",
         "security": [
           {
@@ -4377,6 +4494,20 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -4458,6 +4589,20 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "nid": {
                     "anyOf": [
                       {
@@ -4538,7 +4683,7 @@
         "tags": [
           "Lead members"
         ],
-        "summary": "Accept a lead: it becomes an active member",
+        "summary": "Approve a request: it becomes an active member, who can then sign up",
         "description": "Staff with permission members.create",
         "security": [
           {

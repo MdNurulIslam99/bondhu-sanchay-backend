@@ -10,7 +10,7 @@ import {
   MAX_FAILS, SESSION_COOKIE, TOKEN_PATTERN, cookieOptions, createSession, hashPassword, limiter, loginAttempt,
   randomToken, sha256, verifyPassword,
 } from '../lib/security.js';
-import { actorOf, audit, transaction } from '../lib/tx.js';
+import { actorOf, audit, lock, transaction } from '../lib/tx.js';
 import { LoginAttempt, Member, PasswordReset, Session, User } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
 
@@ -56,11 +56,26 @@ async function login(req, res) {
   }
   await byIdentifier.succeeded({ clear: true });
   await byIp.succeeded({ clear: false });
+  // A website account works only while it belongs to an approved member. Checked after the password, so it tells strangers nothing.
+  if (user.role === 'member' && !await linkedMember(user)) {
+    throw new AppError(403, 'ACCOUNT_NOT_APPROVED', 'Your account is not approved yet. Please contact the admin.');
+  }
   const session = await createSession(res, user);
   await audit({ user, ip: req.ip }, 'Logged in', 'users', user._id);
   send(res, { ...session, ...await identity(user) }, { message: 'Logged in' });
 }
 
+/** The member a sign-up is for: active, with exactly this mobile number and email, and without an approved account yet. */
+async function approvedMember({ phone: number, email: address }, session) {
+  const member = await Member.findOne({ phone: number, email: address, status: 'active' }).session(session);
+  return member && !await User.exists({ memberId: member._id, linkStatus: 'approved' }).session(session) ? member : null;
+}
+
+const notApproved = () => new AppError(403, 'NOT_APPROVED',
+  'You can sign up only after the admin approves your Member Request. Use the same email address and mobile number you gave in it.',
+  { email: 'Must match your approved Member Request', phone: 'Must match your approved Member Request' });
+
+/** Only approved members get an account, and it is linked to their record at once. */
 async function signup(req, res) {
   const input = req.input.body;
   if (await User.exists({ $or: [{ email: input.email }, { phone: input.phone }] })) {
@@ -68,8 +83,12 @@ async function signup(req, res) {
   }
   const passwordHash = await hashPassword(input.password);
   const user = await transaction(async session => {
+    await lock('members', session);
+    const member = await approvedMember(input, session);
+    if (!member) throw notApproved();
     const [created] = await User.create([{
       name: input.name, email: input.email, phone: input.phone, passwordHash, role: 'member', status: 'active', termsAcceptedAt: new Date(),
+      memberId: member._id, linkStatus: 'approved',
     }], { session });
     await audit({ user: created, ip: req.ip }, 'Signed up', 'users', created._id, { session });
     return created;
@@ -183,7 +202,7 @@ export default function authRoutes(api) {
   const codes = limiter(15);
 
   api.post('/auth/signup', {
-    tag, summary: 'Create a website account', limit: limiter(10),
+    tag, summary: 'Create a website account (approved members only)', limit: limiter(10),
     body: z.strictObject({ name: text(80).min(2, 'Please enter your name.'), email, phone, password, agreeToTerms: z.literal(true, 'Please accept the terms') }),
   }, signup);
   api.post('/auth/login', {

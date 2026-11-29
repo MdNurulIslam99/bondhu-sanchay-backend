@@ -7,12 +7,11 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
   t.after(app.stop);
   const root = await app.staff('super_admin');
   await root.ok('PUT', '/settings', { collectionStart: '2026-01', lastCollectionMonth: '2026-03', profitThroughMonth: '2026-03', monthlyAmount: 500 });
-  const rahim = await root.ok('POST', '/members', { name: 'Rahim', phone: '01711000001', status: 'active', joinDate: '2026-01-01' });
+  const rahim = await root.ok('POST', '/members', { name: 'Rahim', phone: '01711000001', email: 'rahim@example.test', status: 'active', joinDate: '2026-01-01' });
   const karim = await root.ok('POST', '/members', { name: 'Karim', phone: '01711000002', status: 'active', joinDate: '2026-01-01' });
   assert.deepEqual([rahim.sl, karim.sl], [1, 2]);
   const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Rahim', email: 'rahim@example.test', phone: '01711000001', password: PASSWORD, agreeToTerms: true } });
   const member = app.client(signup.body.data.accessToken);
-  await root.ok('POST', `/member-accounts/${signup.body.data.user.id}/approve`, undefined, 200);
   const submit = (body, who = member) => who.call('POST', '/payments', { paymentDate: '2026-03-05', amount: 500, months: ['2026-01'], category: 'savings', method: 'bkash', transactionId: 'TRX-0001', ...body });
   const collection = async () => (await root.get('/dashboard')).totalCollection;
   let first;

@@ -15,7 +15,7 @@ const bodies = {
   'POST /auth/password/verify-otp': { code: '123456', resetToken: '{{resetToken}}' },
   'POST /auth/password/reset': { password: '{{newPassword}}', resetToken: '{{resetToken}}' },
   'PATCH /me': { name: '{{myName}}' },
-  'POST /public/member-applications': { name: 'Postman Applicant', phone: '01700000098', nid: '', address: 'Dhaka', nominee: '', website: '' },
+  'POST /public/member-applications': { name: 'Postman Applicant', phone: '01700000098', email: 'postman.applicant@example.test', nid: '', address: 'Dhaka', nominee: '', website: '' },
   'POST /public/payment-submissions': member,
   'POST /payments (member)': { ...member, transactionId: 'POSTMAN-002' },
   'POST /users': { name: 'Postman User', email: 'postman.user@example.test', role: 'viewer', status: 'inactive', password: 'Postman12345' },

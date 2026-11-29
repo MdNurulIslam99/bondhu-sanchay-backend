@@ -35,9 +35,16 @@ test('admin panel form payloads are accepted', { timeout: 180000 }, async t => {
     await root.ok('PUT', '/role-actions', await root.get('/role-actions'));
   });
 
+  // A signed-in website account that is no longer linked to a member, as older accounts can be.
+  const unlinkedAccount = async (name, email, phone) => {
+    await root.ok('POST', '/members', { name: `${name} record`, phone, email, status: 'active' });
+    const signup = await app.request('/auth/signup', { method: 'POST', body: { name, email, phone, password: PASSWORD, agreeToTerms: true } });
+    await app.models.User.updateOne({ email }, { $set: { linkStatus: 'unverified' }, $unset: { memberId: 1 } });
+    return app.client(signup.body.data.accessToken);
+  };
+
   await t.test('profit payments can be booked on an account without being counted twice', async () => {
-    const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Payer', email: 'payer@example.test', phone: '01744444444', password: PASSWORD, agreeToTerms: true } });
-    const payer = app.client(signup.body.data.accessToken);
+    const payer = await unlinkedAccount('Payer', 'payer@example.test', '01744444444');
     const payment = (await payer.call('POST', '/payments', { paymentDate: '2026-08-02', amount: 300, months: [], category: 'profit', method: 'cash' })).body.data;
     assert.equal(payment.memberId, null);
     const before = (await root.get('/dashboard')).profit;
@@ -49,8 +56,7 @@ test('admin panel form payloads are accepted', { timeout: 180000 }, async t => {
   });
 
   await t.test('a savings payment from an unlinked account needs a member first', async () => {
-    const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Stranger', email: 'stranger@example.test', phone: '01766666666', password: PASSWORD, agreeToTerms: true } });
-    const stranger = app.client(signup.body.data.accessToken);
+    const stranger = await unlinkedAccount('Stranger', 'stranger@example.test', '01766666666');
     const payment = (await stranger.call('POST', '/payments', { paymentDate: '2026-08-02', amount: 500, months: ['2026-08'], category: 'savings', method: 'cash' })).body.data;
     assert.equal((await root.call('POST', `/admin/payments/${payment.id}/approve`, {})).status, 422);
     await root.ok('PATCH', `/payment-submissions/${payment.id}`, { member: 'Form Member' });

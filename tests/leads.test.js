@@ -9,7 +9,7 @@ test('lead members', { timeout: 180000 }, async t => {
   const root = await app.staff('super_admin');
   await root.ok('PUT', '/settings', { monthlyAmount: 600 });
   const apply = async (name, phone, extra = {}) => {
-    const result = await app.request('/public/member-applications', { method: 'POST', body: { name, phone, ...extra } });
+    const result = await app.request('/public/member-applications', { method: 'POST', body: { name, phone, email: `${phone.slice(-4)}@example.test`, ...extra } });
     assert.equal(result.status, 202, JSON.stringify(result.body));
     assert.equal(result.body.data, null);
   };
@@ -31,6 +31,12 @@ test('lead members', { timeout: 180000 }, async t => {
     assert.match(csv.body, /01711000001/);
     await apply('Same number', '01711000001');
     assert.equal(await app.models.MemberLead.countDocuments(), 1);
+  });
+
+  await t.test('a request needs an email, and approval keeps it', async () => {
+    const without = await app.request('/public/member-applications', { method: 'POST', body: { name: 'No Email', phone: '01711000008' } });
+    assert.deepEqual([without.status, Object.keys(without.body.errors)], [422, ['email']]);
+    assert.equal(lead.email, '0001@example.test');
   });
 
   await t.test('only the right staff can read and change leads', async () => {
