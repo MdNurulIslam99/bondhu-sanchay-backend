@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import express from 'express';
 import { startApp } from './helpers.js';
 
 test('admin changes appear on the public website, and private data never does', { timeout: 180000 }, async t => {
@@ -121,25 +120,38 @@ test('admin changes appear on the public website, and private data never does', 
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), png);
   });
 
-  await t.test('the message inbox is switched off', async () => {
-    assert.equal((await app.request('/public/messages', { method: 'POST', body: {} })).status, 404);
-    assert.equal((await root.call('GET', '/messages')).status, 404);
-    assert.equal((await root.call('GET', '/auth/me')).body.data.pages.includes('messages'), false);
-  });
+  await t.test('contact messages reach the panel, apart from member requests', async () => {
+    const send = body => app.request('/public/messages', { method: 'POST', body });
+    const invalid = await send({ name: 'A', phone: '123', message: 'Hi' });
+    assert.deepEqual([invalid.status, Object.keys(invalid.body.errors).sort()], [422, ['message', 'name', 'phone']]);
+    const requests = await app.models.MemberLead.countDocuments();
+    const question = { name: 'Curious Visitor', phone: '+8801766666666', email: 'visitor@example.test', subject: 'Privacy', message: 'What do you keep about me?' };
+    assert.equal((await send(question)).status, 202);
+    assert.equal((await send({ ...question, name: 'Robot', website: 'spam' })).status, 202);
+    assert.equal(await app.models.MemberLead.countDocuments(), requests);
+    const [row, ...others] = await root.get('/messages?status=new');
+    assert.deepEqual(others, []);
+    assert.deepEqual([row.name, row.phone, row.email, row.subject, row.status, row.date.length], ['Curious Visitor', '01766666666', 'visitor@example.test', 'Privacy', 'new', 10]);
+    assert.equal((await root.get('/messages?search=privacy')).length, 1);
+    assert.equal((await app.request('/messages')).status, 401);
 
-  await t.test('the switched-off message module still loads and registers its routes', async () => {
-    const { createApi } = await import('../src/lib/api.js');
-    const { default: routes } = await import('../src/modules/messages.js');
-    const api = createApi();
-    routes(api);
-    assert.equal(api.routes.length, 4);
-    express().use(api.router);
+    // They follow the "members" permission.
+    const viewer = await app.staff('viewer', { email: 'messages.viewer@example.test' });
+    const accountant = await app.staff('accountant');
+    await viewer.get('/messages');
+    assert.equal((await viewer.call('PATCH', `/messages/${row.id}`, { status: 'read' })).status, 403);
+    assert.equal((await accountant.call('DELETE', `/messages/${row.id}`)).status, 403);
+    assert.equal((await accountant.ok('PATCH', `/messages/${row.id}`, { status: 'read' })).status, 'read');
+    assert.equal((await accountant.call('PATCH', `/messages/${row.id}`, { status: 'read' })).status, 409);
+    assert.deepEqual(await root.get('/messages?status=new'), []);
+    await root.ok('DELETE', `/messages/${row.id}`);
+    assert.deepEqual(await root.get('/messages'), []);
   });
 
   await t.test('the API document covers the routes', async () => {
     const result = await app.request('/openapi.json');
     assert.equal(result.status, 200);
     assert.ok(result.body.paths['/auth/login'].post.requestBody);
-    assert.equal(result.body.paths['/messages'], undefined);
+    assert.ok(result.body.paths['/public/messages'].post.requestBody);
   });
 });

@@ -15,7 +15,7 @@ const bodies = {
   'POST /auth/password/verify-otp': { code: '123456', resetToken: '{{resetToken}}' },
   'POST /auth/password/reset': { password: '{{newPassword}}', resetToken: '{{resetToken}}' },
   'PATCH /me': { name: '{{myName}}' },
-  'POST /public/member-applications': { name: 'Postman Applicant', phone: '01700000098', email: 'postman.applicant@example.test', nid: '', address: 'Dhaka', nominee: '', website: '' },
+  'POST /public/member-applications': { name: 'Postman Applicant', phone: '01700000098', email: 'postman.applicant@example.test', nid: '', address: 'Dhaka', nominee: '', message: 'Postman test', website: '' },
   'POST /public/payment-submissions': member,
   'POST /payments (member)': { ...member, transactionId: 'POSTMAN-002' },
   'POST /users': { name: 'Postman User', email: 'postman.user@example.test', role: 'viewer', status: 'inactive', password: 'Postman12345' },
@@ -29,6 +29,8 @@ const bodies = {
   'PATCH /members/:id/status': { status: 'active' },
   'PATCH /member-leads/:id': { note: 'Updated from Postman' },
   'POST /member-leads/:id/accept': { joinDate: '2026-11-01', monthly: 500 },
+  'POST /public/messages': { name: 'Postman Visitor', phone: '01700000096', email: 'postman.visitor@example.test', subject: 'General question', message: 'Postman test message', website: '' },
+  'PATCH /messages/:id': { status: 'read' },
   'POST /payment-submissions': { memberId: '{{newMemberId}}', date: '2026-11-01', amount: 500, month: '2026-11', category: 'savings', type: 'Cash', trxId: '', description: 'Postman test' },
   'PATCH /payment-submissions/:id': { description: 'Updated from Postman' },
   'POST /payment-submissions/:id/review': { decision: 'rejected', note: 'Postman test' },
@@ -65,7 +67,7 @@ const bodies = {
 const resources = {
   members: 'member', 'member-leads': 'lead', payments: 'payment', 'payment-submissions': 'submission', 'admin/payments': 'submission', withdrawals: 'withdrawal',
   'investment-accounts': 'account', investments: 'investment', profits: 'profit', projects: 'project', 'page-names': 'page',
-  'page-sections': 'section', faqs: 'faq', notices: 'notice', users: 'user', 'user-permissions': 'permission', 'member-accounts': 'websiteAccount',
+  'page-sections': 'section', faqs: 'faq', notices: 'notice', users: 'user', 'user-permissions': 'permission', 'member-accounts': 'websiteAccount', messages: 'message',
 };
 const capital = value => value[0].toUpperCase() + value.slice(1);
 const prefixOf = path => path.startsWith('/admin/payments') ? 'admin/payments' : path.split('/')[1];
@@ -95,7 +97,11 @@ function testsFor(route) {
   if (path === '/auth/signup') return save('newWebsiteAccountId', 'body.data.user.id');
   if (path === '/auth/password/forgot') return save('resetToken', 'body.data.resetToken');
   if (path === '/uploads') return save('fileName', "body.data.url.split('/').pop()");
-  // Leads come from the website form, so changes are aimed at the one Postman's own application made.
+  // Requests and messages come from the website forms, so changes are aimed at the ones Postman itself sent.
+  if (method === 'get' && path === '/messages') return [
+    ...save('messageId', 'body.data[0] && body.data[0].id'),
+    ...save('newMessageId', "(body.data.find(row => row.name === 'Postman Visitor') || {}).id"),
+  ];
   if (method === 'get' && path === '/member-leads') return [
     ...save('leadId', 'body.data[0] && body.data[0].id'),
     ...save('newLeadId', "(body.data.find(row => row.name === 'Postman Applicant') || {}).id"),
@@ -162,7 +168,7 @@ export function postmanCollection(routes) {
   const isPublic = route => route.tag !== 'Auth' && (!route.access || route.access === 'public');
   const memberOnly = route => route.access === 'member' || ['/payments/mine', '/public/payment-submissions'].includes(route.path);
   const isAdmin = route => Array.isArray(route.access) || ['staff', 'superadmin'].includes(route.access) || ['GET /members', 'GET /members/:id', 'GET /dashboard'].includes(key(route));
-  const cleanupOrder = ['projects', 'investments', 'investment-accounts', 'page-sections', 'page-names', 'faqs', 'notices', 'user-permissions', 'users', 'member-accounts', 'member-leads', 'members'];
+  const cleanupOrder = ['projects', 'investments', 'investment-accounts', 'page-sections', 'page-names', 'faqs', 'notices', 'user-permissions', 'users', 'member-accounts', 'member-leads', 'messages', 'members'];
 
   const admin = new Map();
   for (const route of list.filter(item => isAdmin(item) && item.method !== 'delete')) {

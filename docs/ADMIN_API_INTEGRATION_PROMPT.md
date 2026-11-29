@@ -16,7 +16,9 @@ If the code and this prompt disagree, trust the backend code and tell me. Ask be
 ## Rules
 
 - Keep the current design, routes and wording. Change only what the API requires.
-- The Message Inbox is switched off. Leave every commented-out `messages` line as it is.
+- Members → Member Requests lists `GET /member-leads` (accept with `POST /member-leads/:id/accept`). The Lead Members
+  page lists contact messages: `GET /messages`, `PATCH /messages/:id { status }`, `DELETE /messages/:id`, all under the
+  `members` permission. There is no separate `messages` page: leave the commented-out `messages` lines as they are.
 - Permissions are enforced by the server. The UI only hides what the user may not do.
 - Show money, dues, profit and totals exactly as the API returns them. Do not recalculate them.
 - Every screen needs loading, empty and error states. Disable a button while its request runs.

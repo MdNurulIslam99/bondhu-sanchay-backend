@@ -1,4 +1,6 @@
-// Lead members: applications from the website. They become members only when staff accept them.
+// Member requests: applications from the website. They become members only when staff accept them.
+// The addresses and the collection keep their older "member-leads" name. In the admin panel these are
+// "Member Requests"; its "Lead Members" page shows contact messages (messages.js).
 import { z } from 'zod';
 import { today } from '../domain/calculations.js';
 import { conflict, notFound } from '../lib/errors.js';
@@ -15,12 +17,12 @@ const acceptBody = z.strictObject({ joinDate: date.optional(), monthly: positive
 
 const find = async (id, session) => {
   const row = await MemberLead.findById(id).session(session || null);
-  if (!row) throw notFound('Lead not found');
+  if (!row) throw notFound('Member request not found');
   return row;
 };
 
 export default function leadRoutes(api) {
-  const tag = 'Lead members';
+  const tag = 'Member requests';
   const query = listQuery({ sort: ['createdAt', 'name'] });
   const update = async (req, res) => {
     const row = await transaction(async session => {
@@ -29,13 +31,13 @@ export default function leadRoutes(api) {
       const before = view(lead);
       lead.set(req.input.body);
       if (await MemberLead.exists({ _id: { $ne: lead._id }, phone: lead.phone }).session(session)) {
-        throw conflict('Another lead already has this number.', 'DUPLICATE_RECORD', { phone: 'Already in the lead list' });
+        throw conflict('Another request already has this number.', 'DUPLICATE_RECORD', { phone: 'Already in the request list' });
       }
       await lead.save({ session });
       await audit(actorOf(req), 'Updated', 'member-leads', lead._id, { before, after: view(lead), session });
       return lead;
     });
-    send(res, view(row), { message: 'Lead saved' });
+    send(res, view(row), { message: 'Request saved' });
   };
 
   // Whoever may see, edit, delete or add members may do the same with leads.
@@ -44,19 +46,19 @@ export default function leadRoutes(api) {
       const { search } = req.input.query;
       const filter = search ? { $or: ['name', 'phone', 'email', 'nid', 'address'].map(key => ({ [key]: contains(search) })) } : {};
       await sendList(res, { model: MemberLead, filter, query: req.input.query, map: rows => rows.map(row => view(row)), name: 'member-leads',
-        columns: ['id', 'name', 'phone', 'email', 'nid', 'address', 'nominee', 'note', 'createdAt'] });
+        columns: ['id', 'name', 'phone', 'email', 'nid', 'address', 'nominee', 'message', 'note', 'createdAt'] });
     });
-    api.get(`${base}/:id`, { tag, summary: 'View a lead', access: ['members', 'view'] }, async (req, res) => send(res, view(await find(req.input.params.id))));
-    api.put(`${base}/:id`, { tag, summary: 'Update a lead', access: ['members', 'update'], body: updateBody }, update);
-    api.patch(`${base}/:id`, { tag, summary: 'Update a lead', access: ['members', 'update'], body: updateBody }, update);
-    api.delete(`${base}/:id`, { tag, summary: 'Delete a lead', access: ['members', 'delete'] }, async (req, res) => {
+    api.get(`${base}/:id`, { tag, summary: 'View a request', access: ['members', 'view'] }, async (req, res) => send(res, view(await find(req.input.params.id))));
+    api.put(`${base}/:id`, { tag, summary: 'Update a request', access: ['members', 'update'], body: updateBody }, update);
+    api.patch(`${base}/:id`, { tag, summary: 'Update a request', access: ['members', 'update'], body: updateBody }, update);
+    api.delete(`${base}/:id`, { tag, summary: 'Delete a request', access: ['members', 'delete'] }, async (req, res) => {
       await transaction(async session => {
         await lock('members', session);
         const lead = await find(req.input.params.id, session);
         await lead.deleteOne({ session });
         await audit(actorOf(req), 'Deleted', 'member-leads', lead._id, { before: view(lead), session });
       });
-      send(res, null, { message: 'Lead deleted' });
+      send(res, null, { message: 'Request deleted' });
     });
     api.post(`${base}/:id/accept`, { tag, summary: 'Approve a request: it becomes an active member, who can then sign up', access: ['members', 'create'], body: acceptBody }, async (req, res) => {
       const settings = await getSettings();
@@ -64,7 +66,7 @@ export default function leadRoutes(api) {
         const sl = await nextSerial(session); // also makes two clicks on "Accept" run one after the other
         const lead = await find(req.input.params.id, session);
         if (await Member.exists({ phone: lead.phone }).session(session)) {
-          throw conflict('A member already has this mobile number. Correct the number or delete the lead.', 'DUPLICATE_RECORD', { phone: 'Already a member' });
+          throw conflict('A member already has this mobile number. Correct the number or delete the request.', 'DUPLICATE_RECORD', { phone: 'Already a member' });
         }
         const [row] = await Member.create([{
           sl, name: lead.name, phone: lead.phone, email: lead.email, nid: lead.nid, address: lead.address, nominee: lead.nominee, status: 'active',
