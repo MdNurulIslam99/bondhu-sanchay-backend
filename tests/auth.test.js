@@ -75,6 +75,7 @@ test('authentication, permissions, member privacy and password reset', { timeout
   });
 
   await t.test('the user list includes website accounts, which cannot be changed there', async () => {
+    await root.ok('POST', '/members', { name: 'Web Person', email: 'web@example.test', phone: '01755555555', status: 'active' });
     const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Web Person', email: 'web@example.test', phone: '01755555555', password: PASSWORD, agreeToTerms: true } });
     const { id } = signup.body.data.user;
     const everyone = await root.get('/users?limit=500');
@@ -122,40 +123,59 @@ test('authentication, permissions, member privacy and password reset', { timeout
     assert.equal((await idle.call('GET', '/auth/me')).status, 401);
   });
 
-  await t.test('website sign-up cannot see member data until an admin approves it', async () => {
+  await t.test('only a person with an approved Member Request can sign up and log in', async () => {
     const boss = await app.login('super_admin@example.test');
-    const target = await boss.ok('POST', '/members', { name: 'Real Member', phone: '01722222222', status: 'active', nid: '1234567890' });
     await boss.ok('POST', '/members', { name: 'Other Member', phone: '01733333333', status: 'active', nid: '9999999999' });
+    const apply = await post('/public/member-applications', { name: 'Real Member', phone: '01722222222', email: 'Real@Example.test', nid: '1234567890' });
+    assert.equal(apply.status, 202, JSON.stringify(apply.body));
     const signup = { name: 'Real Member', email: 'real@example.test', phone: '+8801722222222', password: PASSWORD, agreeToTerms: true };
     assert.equal((await post('/auth/signup', { ...signup, role: 'super_admin' })).status, 422);
+    const refused = async (body, why) => {
+      const result = await post('/auth/signup', body);
+      assert.deepEqual([result.status, result.body.error.code], [403, 'NOT_APPROVED'], why);
+    };
+    await refused(signup, 'before the admin approves');
+    const lead = (await boss.get('/member-leads?search=real')).find(row => row.phone === '01722222222');
+    const target = await boss.ok('POST', `/member-leads/${lead.id}/accept`);
+    assert.equal(target.email, 'real@example.test');
+    await refused({ ...signup, email: 'second@example.test' }, 'a different email');
+    await refused({ ...signup, phone: '01799999999' }, 'a different number');
+    await refused({ ...signup, phone: '01733333333' }, 'another member\'s number, who has no email on record');
+    await refused({ ...signup, name: 'Stranger', email: 'stranger@example.test', phone: '01788888888' }, 'never sent a request');
+    await boss.ok('PATCH', `/members/${target.id}/status`, { status: 'inactive' });
+    await refused(signup, 'a deactivated member');
+    await boss.ok('PATCH', `/members/${target.id}/status`, { status: 'active' });
+    assert.equal(await app.models.User.countDocuments({ phone: '01722222222' }), 0);
+
     const created = await post('/auth/signup', signup);
     assert.equal(created.status, 201, JSON.stringify(created.body));
-    assert.equal(created.body.data.user.role, 'member');
-    assert.equal(created.body.data.user.membershipStatus, 'pending');
+    assert.deepEqual([created.body.data.user.role, created.body.data.user.membershipStatus, created.body.data.user.memberId], ['member', 'approved', target.id]);
     assert.equal((await post('/auth/signup', { ...signup, email: 'second@example.test' })).status, 409);
     const person = app.client(created.body.data.accessToken);
-    for (const path of ['/members', `/members/${target.id}`, '/dashboard', '/reports/monthly', '/profit-sheet']) {
+    for (const path of ['/payment-submissions', '/admin/payments', '/payments', '/dues', '/audit-logs', '/settings', '/faqs', '/users', '/member-leads']) {
       assert.equal((await person.call('GET', path)).status, 403, path);
     }
-    for (const path of ['/payment-submissions', '/admin/payments', '/payments', '/dues', '/audit-logs', '/settings', '/faqs', '/users']) {
-      assert.equal((await person.call('GET', path)).status, 403, path);
-    }
-    assert.equal((await person.get('/me/account')).member, null);
-    const accounts = await boss.get('/member-accounts?status=pending');
-    await boss.ok('POST', `/member-accounts/${accounts[0].id}/approve`, undefined, 200);
     const directory = await person.get('/members');
     assert.equal(directory.length >= 2, true);
-    assert.equal(directory.some(row => row.phone === '01733333333'), true);
-    assert.equal(directory.some(row => 'nid' in row || 'address' in row), false);
+    assert.equal(directory.some(row => 'nid' in row || 'address' in row || 'email' in row), false);
     const detail = await person.get(`/members/${target.id}`);
-    assert.equal('nid' in detail || 'payments' in detail, false);
+    assert.equal('nid' in detail || 'payments' in detail || 'email' in detail, false);
     assert.equal((await person.get('/me/account')).member.name, 'Real Member');
     await person.get('/dashboard');
     await person.get('/reports/monthly');
     await person.get('/profit-sheet');
-    assert.equal((await person.call('GET', '/dues')).status, 403);
-    await boss.ok('POST', `/member-accounts/${accounts[0].id}/reject`, undefined, 200);
+
+    const logIn = () => post('/auth/login', { identifier: 'real@example.test', password: PASSWORD });
+    assert.equal((await logIn()).status, 200);
+    const [account] = await boss.get('/member-accounts?status=approved&search=real');
+    await boss.ok('POST', `/member-accounts/${account.id}/reject`, undefined, 200);
     assert.equal((await person.call('GET', '/members')).status, 403);
+    const blocked = await logIn();
+    assert.deepEqual([blocked.status, blocked.body.error.code, blocked.headers.get('set-cookie')], [403, 'ACCOUNT_NOT_APPROVED', null]);
+    // A wrong password never reveals whether the account is approved.
+    assert.equal((await post('/auth/login', { identifier: 'real@example.test', password: 'Wrong12345' })).status, 401);
+    await boss.ok('POST', `/member-accounts/${account.id}/approve`, undefined, 200);
+    assert.equal((await logIn()).status, 200);
   });
 
   await t.test('one-time code: same answer for any account, limited tries, never returned', async () => {

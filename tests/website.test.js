@@ -85,7 +85,7 @@ test('admin changes appear on the public website, and private data never does', 
     assert.equal(cached.status, 304);
     await root.ok('PATCH', `/faqs/${faq.id}`, { published: 'no' });
     assert.deepEqual(await open('/public/faqs'), []);
-    const apply = body => app.request('/public/member-applications', { method: 'POST', body: { name: 'Applicant', phone: '01755555555', ...body } });
+    const apply = body => app.request('/public/member-applications', { method: 'POST', body: { name: 'Applicant', phone: '01755555555', email: 'applicant@example.test', ...body } });
     assert.equal((await apply({ website: 'spam' })).status, 202);
     assert.equal(await app.models.Member.countDocuments(), 0);
     const replies = [await apply({}), await apply({})];

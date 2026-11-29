@@ -705,7 +705,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Applicant\",\n  \"phone\": \"01700000098\",\n  \"nid\": \"\",\n  \"address\": \"Dhaka\",\n  \"nominee\": \"\",\n  \"website\": \"\"\n}",
+              "raw": "{\n  \"name\": \"Postman Applicant\",\n  \"phone\": \"01700000098\",\n  \"email\": \"postman.applicant@example.test\",\n  \"nid\": \"\",\n  \"address\": \"Dhaka\",\n  \"nominee\": \"\",\n  \"website\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -749,10 +749,10 @@
       "name": "3. Website account and member",
       "item": [
         {
-          "name": "Create a website account",
+          "name": "Create a website account (approved members only)",
           "request": {
             "method": "POST",
-            "description": "Create a website account.",
+            "description": "Create a website account (approved members only).",
             "auth": {
               "type": "noauth"
             },
@@ -2425,10 +2425,10 @@
               }
             },
             {
-              "name": "Accept a lead: it becomes an active member",
+              "name": "Approve a request: it becomes an active member, who can then sign up",
               "request": {
                 "method": "POST",
-                "description": "Accept a lead: it becomes an active member.",
+                "description": "Approve a request: it becomes an active member, who can then sign up.",
                 "header": [
                   {
                     "key": "Content-Type",

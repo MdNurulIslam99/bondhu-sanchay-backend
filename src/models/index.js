@@ -80,6 +80,7 @@ export const Member = define('Member', 'members', {
   sl: required(Number),
   name: required(String),
   phone: { type: String, default: '' },
+  email: { type: String, default: '' }, // with the phone, what a website sign-up must match
   nid: String,
   address: String,
   nominee: String,
@@ -93,6 +94,7 @@ export const Member = define('Member', 'members', {
 export const MemberLead = define('MemberLead', 'member_leads', {
   name: required(String),
   phone: required(String),
+  email: { type: String, default: '' },
   nid: String,
   address: String,
   nominee: String,

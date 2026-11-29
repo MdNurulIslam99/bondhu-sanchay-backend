@@ -4,7 +4,7 @@ import { today } from '../domain/calculations.js';
 import { conflict, forbidden, invalid, notFound } from '../lib/errors.js';
 import { allows } from '../lib/permissions.js';
 import { contains, send, sendList, sendRows } from '../lib/respond.js';
-import { date, listQuery, objectId, optionalPhone, optionalText, positiveTaka, text } from '../lib/schemas.js';
+import { date, email, listQuery, objectId, optionalPhone, optionalText, positiveTaka, text } from '../lib/schemas.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
 import { Member, Payment, Submission, User, Withdrawal } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
@@ -17,6 +17,7 @@ const fields = {
   sl: z.number().int().min(1).max(100000),
   name: text(80).min(2),
   phone: optionalPhone,
+  email: z.union([z.literal(''), email]),
   nid: optionalNid,
   address: optionalText(1000),
   nominee: optionalText(200),
@@ -84,10 +85,10 @@ export default function memberRoutes(api) {
       const filter = {};
       if (status) filter.status = status;
       if (!staff) filter.status = status === 'pending' || !status ? { $ne: 'pending' } : status;
-      if (search) filter.$or = (staff ? ['name', 'phone', 'nid'] : ['name', 'phone']).map(key => ({ [key]: contains(search) }));
+      if (search) filter.$or = (staff ? ['name', 'phone', 'email', 'nid'] : ['name', 'phone']).map(key => ({ [key]: contains(search) }));
       const ledger = await loadLedger();
       const map = rows => rows.map(row => (staff ? staffRow : directoryRow)(ledger, row));
-      const columns = ['sl', 'name', 'phone', ...(staff ? ['nid', 'address', 'nominee', 'joinDate', 'monthly'] : []), 'status', 'paidCount', 'expectedCount', 'dueMonths', 'dueAmount', 'paidAmount'];
+      const columns = ['sl', 'name', 'phone', ...(staff ? ['email', 'nid', 'address', 'nominee', 'joinDate', 'monthly'] : []), 'status', 'paidCount', 'expectedCount', 'dueMonths', 'dueAmount', 'paidAmount'];
       // Dues are calculated, so sorting by them happens after loading.
       if (['dueAmount', 'paidAmount'].includes(sort)) return sendRows(res, { rows: map(await Member.find(filter).lean()), query: req.input.query, name: 'members', columns });
       await sendList(res, { model: Member, filter, query: req.input.query, map, name: 'members', columns });

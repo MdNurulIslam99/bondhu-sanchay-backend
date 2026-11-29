@@ -9,8 +9,8 @@ import { Member, MemberLead } from '../models/index.js';
 import { memberFields, nextSerial } from './members.js';
 import { getSettings } from './settings.js';
 
-const { name, nid, address, nominee } = memberFields;
-const updateBody = z.strictObject({ name, phone, nid, address, nominee, note: optionalText(1000) }).partial();
+const { name, email, nid, address, nominee } = memberFields;
+const updateBody = z.strictObject({ name, phone, email, nid, address, nominee, note: optionalText(1000) }).partial();
 const acceptBody = z.strictObject({ joinDate: date.optional(), monthly: positiveTaka.optional() });
 
 const find = async (id, session) => {
@@ -42,9 +42,9 @@ export default function leadRoutes(api) {
   for (const base of ['/member-leads', '/admin/member-leads']) {
     api.get(base, { tag, summary: 'List applications waiting to be accepted', access: ['members', 'view'], query }, async (req, res) => {
       const { search } = req.input.query;
-      const filter = search ? { $or: ['name', 'phone', 'nid', 'address'].map(key => ({ [key]: contains(search) })) } : {};
+      const filter = search ? { $or: ['name', 'phone', 'email', 'nid', 'address'].map(key => ({ [key]: contains(search) })) } : {};
       await sendList(res, { model: MemberLead, filter, query: req.input.query, map: rows => rows.map(row => view(row)), name: 'member-leads',
-        columns: ['id', 'name', 'phone', 'nid', 'address', 'nominee', 'note', 'createdAt'] });
+        columns: ['id', 'name', 'phone', 'email', 'nid', 'address', 'nominee', 'note', 'createdAt'] });
     });
     api.get(`${base}/:id`, { tag, summary: 'View a lead', access: ['members', 'view'] }, async (req, res) => send(res, view(await find(req.input.params.id))));
     api.put(`${base}/:id`, { tag, summary: 'Update a lead', access: ['members', 'update'], body: updateBody }, update);
@@ -58,7 +58,7 @@ export default function leadRoutes(api) {
       });
       send(res, null, { message: 'Lead deleted' });
     });
-    api.post(`${base}/:id/accept`, { tag, summary: 'Accept a lead: it becomes an active member', access: ['members', 'create'], body: acceptBody }, async (req, res) => {
+    api.post(`${base}/:id/accept`, { tag, summary: 'Approve a request: it becomes an active member, who can then sign up', access: ['members', 'create'], body: acceptBody }, async (req, res) => {
       const settings = await getSettings();
       const member = await transaction(async session => {
         const sl = await nextSerial(session); // also makes two clicks on "Accept" run one after the other
@@ -67,7 +67,7 @@ export default function leadRoutes(api) {
           throw conflict('A member already has this mobile number. Correct the number or delete the lead.', 'DUPLICATE_RECORD', { phone: 'Already a member' });
         }
         const [row] = await Member.create([{
-          sl, name: lead.name, phone: lead.phone, nid: lead.nid, address: lead.address, nominee: lead.nominee, status: 'active',
+          sl, name: lead.name, phone: lead.phone, email: lead.email, nid: lead.nid, address: lead.address, nominee: lead.nominee, status: 'active',
           joinDate: req.input.body.joinDate || today(), monthly: req.input.body.monthly || settings.monthlyAmount,
         }], { session });
         await lead.deleteOne({ session });
@@ -75,7 +75,8 @@ export default function leadRoutes(api) {
         await audit(actorOf(req), 'Accepted', 'member-leads', lead._id, { before: view(lead), after: { memberId: String(row._id) }, session });
         return view(row);
       });
-      send(res, member, { status: 201, message: `${member.name} is now a member` });
+      const next = member.email ? 'They can now sign up on the website.' : 'Add their email under Members so they can sign up.';
+      send(res, member, { status: 201, message: `${member.name} is now a member. ${next}` });
     });
   }
 }

@@ -83,7 +83,7 @@ Staff with the dashboard permission can read these too.
 
 | Method | Path | Purpose | Access |
 | --- | --- | --- | --- |
-| POST | `/auth/signup` | Create a website account | No login |
+| POST | `/auth/signup` | Create a website account (approved members only) | No login |
 | POST | `/auth/login` | Log in with email or mobile number | No login |
 | GET | `/auth/me` | Signed-in user with pages and actions | Login |
 | POST | `/auth/logout` | End this session | Login |
@@ -163,7 +163,7 @@ Most paths also work with an `/admin` prefix (for example `/admin/members`), and
 | PUT | `/member-leads/:id` | Update a lead | `members.update` |
 | PATCH | `/member-leads/:id` | Update a lead | `members.update` |
 | DELETE | `/member-leads/:id` | Delete a lead | `members.delete` |
-| POST | `/member-leads/:id/accept` | Accept a lead: it becomes an active member | `members.create` |
+| POST | `/member-leads/:id/accept` | Approve a request: it becomes an active member, who can then sign up | `members.create` |
 
 #### Payment submissions
 

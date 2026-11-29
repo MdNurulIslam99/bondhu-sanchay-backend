@@ -49,6 +49,18 @@ and sets an httpOnly cookie. Use either:
 Sessions end after 30 idle minutes or 24 hours. `POST /auth/refresh` issues a new token.
 Five wrong passwords lock the account for 5 minutes.
 
+### Joining and signing up
+
+1. A visitor sends a Member Request (`POST /public/member-applications`: name, mobile number, **email**).
+2. Staff approve it (`POST /member-leads/:id/accept`). It becomes an active member with that number and email.
+3. Only then can that person sign up (`POST /auth/signup`), with the same number and email. The account is
+   linked to the member at once. Anything else is refused with `403 NOT_APPROVED`.
+4. A website account can log in only while it is linked to an approved member (`403 ACCOUNT_NOT_APPROVED`).
+
+A member added by hand can sign up after staff record their email on the member. Accounts made before this
+rule that are still waiting must be approved with `/member-accounts/:id/approve` before they can log in.
+The email is not verified by a code: whoever knows a member's number and email could sign up first.
+
 ### Who can do what
 
 | Caller | Access |
@@ -58,8 +70,8 @@ Five wrong passwords lock the account for 5 minutes.
 | Staff | pages from **User Permissions**, actions from **Role Actions** |
 | Super admin | everything, plus users, permissions, reopening reviewed payments |
 
-A website sign-up with a member's phone number sees member data only after staff approve it:
-`GET /member-accounts?status=pending`, then `POST /member-accounts/:id/approve`.
+Staff can withdraw or restore a website account's access with `POST /member-accounts/:id/reject` and
+`/approve` (see Joining and signing up).
 
 ## Connecting the admin panel (`src/lib/store.jsx`)
 
