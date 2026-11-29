@@ -19,8 +19,7 @@ export const MODULES = {
   'page-sections': { actions: CRUD, group: 'Website' },
   faqs: { actions: CRUD, group: 'Website' },
   notices: { actions: CRUD, group: 'Website' },
-  // Message Inbox is switched off for now. Uncomment together with the route in src/routes/index.js.
-  // messages: { actions: CRUD, group: 'Website' },
+  // Contact messages and member requests use the "members" permission, so they have no entry of their own.
   users: { actions: CRUD, group: 'Administration', superOnly: true },
   'user-permissions': { actions: CRUD, group: 'Administration', superOnly: true },
   roles: { actions: VIEW, group: 'Administration', superOnly: true },
@@ -41,7 +40,6 @@ export const DEFAULT_ROLE_ACTIONS = {
     members: CRUD, payments: NO_DELETE, 'payment-submissions': NO_DELETE, investments: CRUD, projects: CRUD,
     profits: NO_DELETE, withdrawals: NO_DELETE,
     'page-names': CRUD, 'page-sections': CRUD, faqs: CRUD, notices: CRUD,
-    // messages: ['view', 'update', 'delete'],
     settings: ['view', 'update'],
   },
   accountant: {

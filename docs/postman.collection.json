@@ -174,6 +174,14 @@
     {
       "key": "newWebsiteAccountId",
       "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    },
+    {
+      "key": "newMessageId",
+      "value": ""
     }
   ],
   "item": [
@@ -678,10 +686,10 @@
           }
         },
         {
-          "name": "Apply to become a member (waits in Lead Members until accepted)",
+          "name": "Apply to become a member (waits in Member Requests until accepted)",
           "request": {
             "method": "POST",
-            "description": "Apply to become a member (waits in Lead Members until accepted).",
+            "description": "Apply to become a member (waits in Member Requests until accepted).",
             "auth": {
               "type": "noauth"
             },
@@ -705,7 +713,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Applicant\",\n  \"phone\": \"01700000098\",\n  \"email\": \"postman.applicant@example.test\",\n  \"nid\": \"\",\n  \"address\": \"Dhaka\",\n  \"nominee\": \"\",\n  \"website\": \"\"\n}",
+              "raw": "{\n  \"name\": \"Postman Applicant\",\n  \"phone\": \"01700000098\",\n  \"email\": \"postman.applicant@example.test\",\n  \"nid\": \"\",\n  \"address\": \"Dhaka\",\n  \"nominee\": \"\",\n  \"message\": \"Postman test\",\n  \"website\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -740,6 +748,43 @@
                   "value": "{{fileName}}"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "Send a question from the Contact Us page",
+          "request": {
+            "method": "POST",
+            "description": "Send a question from the Contact Us page.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Visitor\",\n  \"phone\": \"01700000096\",\n  \"email\": \"postman.visitor@example.test\",\n  \"subject\": \"General question\",\n  \"message\": \"Postman test message\",\n  \"website\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -2282,7 +2327,7 @@
           ]
         },
         {
-          "name": "Lead members",
+          "name": "Member requests",
           "item": [
             {
               "name": "List applications waiting to be accepted",
@@ -2359,10 +2404,10 @@
               ]
             },
             {
-              "name": "View a lead",
+              "name": "View a request",
               "request": {
                 "method": "GET",
-                "description": "View a lead.",
+                "description": "View a request.",
                 "header": [],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/member-leads/:id",
@@ -2385,10 +2430,10 @@
               }
             },
             {
-              "name": "Update a lead",
+              "name": "Update a request",
               "request": {
                 "method": "PATCH",
-                "description": "Update a lead.",
+                "description": "Update a request.",
                 "header": [
                   {
                     "key": "Content-Type",
@@ -5506,6 +5551,131 @@
               }
             }
           ]
+        },
+        {
+          "name": "Contact messages",
+          "item": [
+            {
+              "name": "List contact messages (Lead Members)",
+              "request": {
+                "method": "GET",
+                "description": "List contact messages (Lead Members).",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "messages"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "createdAt",
+                      "disabled": true,
+                      "description": "createdAt | date | name | status"
+                    },
+                    {
+                      "key": "order",
+                      "value": "asc",
+                      "disabled": true,
+                      "description": "asc | desc"
+                    },
+                    {
+                      "key": "format",
+                      "value": "csv",
+                      "disabled": true,
+                      "description": "json | csv"
+                    },
+                    {
+                      "key": "status",
+                      "value": "new",
+                      "disabled": true,
+                      "description": "new | read"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  const value = body.data[0] && body.data[0].id;",
+                      "  if (value) pm.collectionVariables.set('messageId', value);",
+                      "}",
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  const value = (body.data.find(row => row.name === 'Postman Visitor') || {}).id;",
+                      "  if (value) pm.collectionVariables.set('newMessageId', value);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark read or unread",
+              "request": {
+                "method": "PATCH",
+                "description": "Mark read or unread.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/messages/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "messages",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{newMessageId}}"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"read\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -5807,10 +5977,10 @@
           }
         },
         {
-          "name": "Lead members: Delete a lead",
+          "name": "Member requests: Delete a request",
           "request": {
             "method": "DELETE",
-            "description": "Delete a lead.",
+            "description": "Delete a request.",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/member-leads/:id",
@@ -5827,6 +5997,32 @@
                 {
                   "key": "id",
                   "value": "{{newLeadId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Contact messages: Delete a message",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete a message.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messages/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{newMessageId}}"
                 }
               ]
             }

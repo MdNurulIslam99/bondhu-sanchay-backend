@@ -806,7 +806,7 @@
         "tags": [
           "Public website"
         ],
-        "summary": "Apply to become a member (waits in Lead Members until accepted)",
+        "summary": "Apply to become a member (waits in Member Requests until accepted)",
         "description": "Public",
         "parameters": [],
         "requestBody": {
@@ -850,6 +850,10 @@
                   "nominee": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 2000
                   },
                   "website": {
                     "type": "string",
@@ -3924,7 +3928,7 @@
     "/member-leads": {
       "get": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
         "summary": "List applications waiting to be accepted",
         "description": "Staff with permission members.view",
@@ -4016,9 +4020,9 @@
     "/member-leads/{id}": {
       "get": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "View a lead",
+        "summary": "View a request",
         "description": "Staff with permission members.view",
         "security": [
           {
@@ -4049,9 +4053,9 @@
       },
       "put": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Update a lead",
+        "summary": "Update a request",
         "description": "Staff with permission members.update",
         "security": [
           {
@@ -4144,9 +4148,9 @@
       },
       "patch": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Update a lead",
+        "summary": "Update a request",
         "description": "Staff with permission members.update",
         "security": [
           {
@@ -4239,9 +4243,9 @@
       },
       "delete": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Delete a lead",
+        "summary": "Delete a request",
         "description": "Staff with permission members.delete",
         "security": [
           {
@@ -4274,7 +4278,7 @@
     "/member-leads/{id}/accept": {
       "post": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
         "summary": "Approve a request: it becomes an active member, who can then sign up",
         "description": "Staff with permission members.create",
@@ -4331,7 +4335,7 @@
     "/admin/member-leads": {
       "get": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
         "summary": "List applications waiting to be accepted",
         "description": "Staff with permission members.view",
@@ -4423,9 +4427,9 @@
     "/admin/member-leads/{id}": {
       "get": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "View a lead",
+        "summary": "View a request",
         "description": "Staff with permission members.view",
         "security": [
           {
@@ -4456,9 +4460,9 @@
       },
       "put": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Update a lead",
+        "summary": "Update a request",
         "description": "Staff with permission members.update",
         "security": [
           {
@@ -4551,9 +4555,9 @@
       },
       "patch": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Update a lead",
+        "summary": "Update a request",
         "description": "Staff with permission members.update",
         "security": [
           {
@@ -4646,9 +4650,9 @@
       },
       "delete": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
-        "summary": "Delete a lead",
+        "summary": "Delete a request",
         "description": "Staff with permission members.delete",
         "security": [
           {
@@ -4681,7 +4685,7 @@
     "/admin/member-leads/{id}/accept": {
       "post": {
         "tags": [
-          "Lead members"
+          "Member requests"
         ],
         "summary": "Approve a request: it becomes an active member, who can then sign up",
         "description": "Staff with permission members.create",
@@ -16918,6 +16922,280 @@
             }
           }
         },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/public/messages": {
+      "post": {
+        "tags": [
+          "Contact messages"
+        ],
+        "summary": "Send a question from the Contact Us page",
+        "description": "Public",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      }
+                    ]
+                  },
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 5000
+                  },
+                  "website": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "captchaToken": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "tags": [
+          "Contact messages"
+        ],
+        "summary": "List contact messages (Lead Members)",
+        "description": "Staff with permission members.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "date",
+                "name",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "read"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/messages/{id}": {
+      "patch": {
+        "tags": [
+          "Contact messages"
+        ],
+        "summary": "Mark read or unread",
+        "description": "Staff with permission members.update",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "read"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Contact messages"
+        ],
+        "summary": "Delete a message",
+        "description": "Staff with permission members.delete",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "2XX": {
             "description": "Success: { success: true, data, message, pagination? }"

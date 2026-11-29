@@ -16,7 +16,7 @@ test('lead members', { timeout: 180000 }, async t => {
   const members = () => app.models.Member.countDocuments();
   const publicCount = async () => (await app.request('/public/summary')).body.data.members;
 
-  await apply('Rahim Uddin', '+8801711000001', { nid: '1234567890', address: 'Dhaka', nominee: 'Karim' });
+  await apply('Rahim Uddin', '+8801711000001', { nid: '1234567890', address: 'Dhaka', nominee: 'Karim', message: 'I wish to join.' });
   let lead;
 
   await t.test('an application is a lead, not a member', async () => {
@@ -24,6 +24,7 @@ test('lead members', { timeout: 180000 }, async t => {
     assert.deepEqual(await root.get('/members'), []);
     [lead] = await root.get('/member-leads');
     assert.deepEqual([lead.name, lead.phone, lead.nid, lead.address, lead.nominee], ['Rahim Uddin', '01711000001', '1234567890', 'Dhaka', 'Karim']);
+    assert.equal(lead.message, 'I wish to join.');
     assert.deepEqual(await root.get(`/admin/member-leads/${lead.id}`), lead);
     assert.equal((await root.get('/member-leads?search=rahim')).length, 1);
     assert.equal((await root.get('/member-leads?search=nobody')).length, 0);

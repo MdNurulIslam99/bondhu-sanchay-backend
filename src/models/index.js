@@ -98,8 +98,20 @@ export const MemberLead = define('MemberLead', 'member_leads', {
   nid: String,
   address: String,
   nominee: String,
-  note: String,
+  message: String, // what the applicant wrote
+  note: String, // staff's own note
 }, [[{ phone: 1 }, unique], [{ createdAt: -1 }]]);
+
+/** A question sent from the website's Contact Us page. The admin panel lists these as Lead Members. */
+export const Message = define('Message', 'messages', {
+  name: required(String),
+  phone: required(String),
+  email: String,
+  subject: String,
+  message: required(String),
+  date: required(String),
+  status: choice(['new', 'read'], 'new'),
+}, [[{ status: 1, createdAt: -1 }]]);
 
 export const PAYMENT_TYPES =['bKash', 'Nagad', 'Rocket', 'Bank', 'Cash', 'Other'];
 

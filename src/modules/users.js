@@ -8,7 +8,7 @@ import { hashPassword } from '../lib/security.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
 import { Member, ROLES, RoleAction, STAFF_ROLES, Session, Submission, User, UserPermission } from '../models/index.js';
 
-// "messages" is switched off; it is ignored rather than rejected so an older panel can still save.
+// "messages" is not a permission of its own; it is ignored rather than rejected so an older panel can still save.
 const IGNORED = new Set(['messages']);
 
 const staffView = user => ({ id: String(user._id), name: user.name, email: user.email, phone: user.phone || '', role: user.role, status: user.status, mustChangePassword: Boolean(user.mustChangePassword), createdAt: user.createdAt });

@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '../src/config/db.js';
 import { ensureIndexes } from '../src/models/index.js';
 
-const OLD = ['messages', 'capital_returns', 'expenses', 'fee_history', 'finance_policies', 'idempotency_keys', 'losses', 'reversals', 'role_permissions'];
+const OLD = ['capital_returns', 'expenses', 'fee_history', 'finance_policies', 'idempotency_keys', 'losses', 'reversals', 'role_permissions'];
 
 try {
   await connectDB();

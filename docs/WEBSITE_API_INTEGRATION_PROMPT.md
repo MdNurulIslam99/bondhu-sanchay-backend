@@ -14,7 +14,8 @@ described here. **The backend is finished; do not change it.** This file is ever
 - Show money, dues, shares and totals as the API returns them. Do not rebuild the calculations in the browser.
 - Every page that loads data needs loading, empty and error states.
 - When `settings.publicShowMoney` is false, public responses omit money fields: hide those blocks.
-- The contact form's message inbox does not exist. Do not call a `/messages` endpoint.
+- Two forms, two endpoints: the Member Request page uses `POST /public/member-applications`; the Contact Us page uses
+  `POST /public/messages { name, phone, email?, subject?, message }`.
 - Ask before assuming anything unclear. Stop after each step in section 9 and report.
 
 ## 1. Setup
@@ -93,7 +94,7 @@ export const getFaqs = () => get('/public/faqs');
 export const getNotices = () => get('/public/notices');
 export const getPage = (slug) => get(`/public/pages/${encodeURIComponent(slug)}`);
 // Sign-up works only after staff approve this request, with the same email and mobile number.
-export const applyForMembership = ({ name, email, phone, address }) => send('POST', '/public/member-applications', { name, email, phone, address });
+export const applyForMembership = ({ name, email, phone, address, message }) => send('POST', '/public/member-applications', { name, email, phone, address, message });
 
 // ---------- Account ----------
 async function startSession(path, body) {
@@ -189,7 +190,8 @@ export const getMyPayments = () => mine('/payments/mine?limit=500&sort=submitted
 | `getFaqs` | GET `/public/faqs` | Visitor | FaqList |
 | `getNotices` | GET `/public/notices` | Visitor | not shown yet: ask before adding UI |
 | `getPage` | GET `/public/pages/:slug` | Visitor | legal pages, page text |
-| `applyForMembership` | POST `/public/member-applications` | Visitor | ContactForm |
+| `applyForMembership` | POST `/public/member-applications` | Visitor | MemberRequestForm |
+| `sendContactMessage` | POST `/public/messages` | Visitor | ContactForm, MemberRequestForm |
 | `signup` | POST `/auth/signup` | Visitor | AuthForm |
 | `login` | POST `/auth/login` | Visitor | AuthForm |
 | `refreshUser` | GET `/auth/me` | Signed in | useRequireUser, header |
@@ -268,8 +270,8 @@ heading, 4 steps, 5 investments heading, 6 promise, 7 promises, 8 FAQ intro), `a
 Rows sharing a `sectionHeader` repeat in `position` order. Icons stay in code. Fall back to the
 current text when a section is missing.
 
-**ContactForm.** Only for "Becoming a member", call `applyForMembership({ name, phone })` and show its
-success. For other subjects keep the demo notice. Update the "nothing is sent" wording accordingly.
+**Forms.** `MemberRequestForm` calls `applyForMembership({ name, email, phone, address, message })` for "Becoming a
+member" and `sendContactMessage(...)` for other subjects. `ContactForm` always calls `sendContactMessage(...)`.
 
 ### Payment form
 

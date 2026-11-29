@@ -99,10 +99,10 @@ export default function publicRoutes(api) {
   }
 
   api.post('/public/member-applications', {
-    tag, summary: 'Apply to become a member (waits in Lead Members until accepted)', limit: limiter(5),
+    tag, summary: 'Apply to become a member (waits in Member Requests until accepted)', limit: limiter(5),
     // `website` is a honeypot: real visitors never see or fill it.
     body: z.strictObject({ name: text(80).min(2), phone, email, nid: z.union([z.literal(''), z.string().regex(/^\d{10,17}$/, 'NID must be 10–17 digits')]).optional(),
-      address: optionalText(1000).optional(), nominee: optionalText(200).optional(), website: z.string().max(200).optional(), captchaToken: z.string().max(4000).optional() }),
+      address: optionalText(1000).optional(), nominee: optionalText(200).optional(), message: optionalText(2000).optional(), website: z.string().max(200).optional(), captchaToken: z.string().max(4000).optional() }),
   }, async (req, res) => {
     const { website, captchaToken, ...input } = req.input.body;
     if (!website) {
