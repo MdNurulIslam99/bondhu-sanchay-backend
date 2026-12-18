@@ -122,6 +122,13 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "staff",
+                      "member"
+                    ]
                   }
                 },
                 "required": [
@@ -354,6 +361,13 @@
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 120
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "staff",
+                      "member"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -889,7 +903,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "List all users: staff and website accounts",
+        "summary": "List staff users (admin panel accounts). Website accounts are under /member-accounts",
         "description": "Staff with permission users.view",
         "security": [
           {
@@ -978,8 +992,7 @@
                 "super_admin",
                 "admin",
                 "accountant",
-                "viewer",
-                "member"
+                "viewer"
               ]
             }
           },

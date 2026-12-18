@@ -35,7 +35,14 @@ export const User = define('User', 'users', {
   avatar: { type: String, default: '' },
   termsAcceptedAt: Date,
   sessionVersion: { type: Number, default: 0 },
-}, [[{ email: 1 }, unique], [{ phone: 1 }, uniqueText('phone')]]);
+}, [
+  // An email or phone number is unique among staff and, separately, among website members. The same person can
+  // have one admin account and one website account on the same email.
+  [{ email: 1 }, { unique: true, name: 'email_staff', partialFilterExpression: { role: { $in: STAFF_ROLES } } }],
+  [{ email: 1 }, { unique: true, name: 'email_member', partialFilterExpression: { role: 'member' } }],
+  [{ phone: 1 }, { unique: true, name: 'phone_staff', partialFilterExpression: { role: { $in: STAFF_ROLES }, phone: { $gt: '' } } }],
+  [{ phone: 1 }, { unique: true, name: 'phone_member', partialFilterExpression: { role: 'member', phone: { $gt: '' } } }],
+]);
 
 export const UserPermission = define('UserPermission', 'user_permissions', {
   userId: required(ObjectId),
@@ -314,6 +321,10 @@ export const Lock = define('Lock', 'admin_locks', {
 
 /** Create every collection and index. Safe to run repeatedly. */
 export async function ensureIndexes() {
+  // The old single-account email and phone indexes would still reject a second account with the same email.
+  for (const name of ['email_1', 'phone_1']) {
+    await User.collection.dropIndex(name).catch(error => { if (![26, 27].includes(error.code)) throw error; });
+  }
   for (const model of Object.values(mongoose.models)) {
     await model.createCollection();
     await model.createIndexes();

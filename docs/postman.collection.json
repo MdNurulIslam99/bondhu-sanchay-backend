@@ -1452,10 +1452,10 @@
           "name": "Users",
           "item": [
             {
-              "name": "List all users: staff and website accounts",
+              "name": "List staff users (admin panel accounts). Website accounts are under /member-accounts",
               "request": {
                 "method": "GET",
-                "description": "List all users: staff and website accounts.",
+                "description": "List staff users (admin panel accounts). Website accounts are under /member-accounts.",
                 "header": [],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/users",
@@ -1505,7 +1505,7 @@
                       "key": "role",
                       "value": "super_admin",
                       "disabled": true,
-                      "description": "super_admin | admin | accountant | viewer | member"
+                      "description": "super_admin | admin | accountant | viewer"
                     },
                     {
                       "key": "status",
