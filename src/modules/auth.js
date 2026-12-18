@@ -146,7 +146,7 @@ async function forgotPassword(req, res) {
     expiresAt: new Date(now + OTP_TTL_MS), resendAt: new Date(now + RESEND_MS), deleteAt: new Date(now + 60 * 60 * 1000),
   });
   // Not awaited: the response must look and take the same whether or not the account exists.
-  if (user) Promise.resolve(sendResetCode(user, code)).catch(() => console.error('Password reset email could not be sent'));
+  if (user) Promise.resolve(sendResetCode(user, code)).catch((error) => console.error('Password reset email could not be sent:', error?.message));
   res.cookie(RESET_COOKIE, resetToken, { ...cookieOptions, maxAge: 60 * 60 * 1000 });
   send(res, { resetToken, expiresInSeconds: OTP_TTL_MS / 1000, resendInSeconds: RESEND_MS / 1000 },
     { status: 202, message: 'If the account exists, a code has been sent.' });

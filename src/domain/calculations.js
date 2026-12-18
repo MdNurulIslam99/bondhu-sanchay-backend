@@ -89,21 +89,28 @@ export function accountSummary(account, entries, records, through, allCosts = []
   };
 }
 
-/** Website profit sheet: the closed months of one account, from its first profit month. */
+/**
+ * Website profit sheet: the closed months of one account, from its first profit month.
+ * A month after the closing month is shown too once the admin has recorded a profit or a cost for it,
+ * so a new cost never goes missing from the website. Such a month is `open`: it adds its cost and any
+ * recorded profit to the totals, but its expected profit is not counted as due yet.
+ */
 export function profitLedger(account, through) {
   const closed = account.months.filter(row => row.month <= through);
+  const open = account.months.filter(row => row.month > through && (row.recordId || row.cost > 0));
+  const shown = [...closed, ...open];
   const expected = sum(closed, row => row.expected);
-  const gross = sum(closed, row => row.collected);
+  const gross = sum(shown, row => row.collected);
   const received = sum(closed, row => row.received);
   return {
-    months: closed.map(row => ({ month: row.month, expected: row.expected, received: row.net, cost: row.cost, costNote: row.costNote,
-      status: row.recordId ? 'collected' : 'due' })),
+    months: shown.map(row => ({ month: row.month, expected: row.expected, received: row.net, cost: row.cost, costNote: row.costNote,
+      status: row.month > through ? (row.recordId ? 'collected' : 'open') : (row.recordId ? 'collected' : 'due') })),
     monthsRun: closed.length,
     monthsCollected: closed.filter(row => row.recordId).length,
     expected,
     gross,
-    net: sum(closed, row => row.net),
-    cost: sum(closed, row => row.cost),
+    net: sum(shown, row => row.net),
+    cost: sum(shown, row => row.cost),
     pending: expected - received,
   };
 }

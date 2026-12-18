@@ -49,6 +49,11 @@ test('investment account months, statuses, pending and ledger', () => {
   assert.deepEqual([account.monthsPassed, account.monthsCollected], [3, 1]);
   const ledger = profitLedger(account, '2026-03');
   assert.deepEqual([ledger.monthsRun, ledger.monthsCollected, ledger.expected, ledger.gross, ledger.net, ledger.pending], [3, 2, 6400, 1500, 500, 3900]);
+  // A cost recorded for a month after the closing month still reaches the website sheet, without making that month "due".
+  const later = accountSummary({ _id: 'a', name: 'A' }, entries, profits, '2026-03', [...costs, { _id: 6, accountId: 'a', month: '2026-05', amount: 500, note: 'Later' }]);
+  const open = profitLedger(later, '2026-03');
+  assert.deepEqual([open.cost, open.net, open.expected, open.pending, open.monthsRun], [1500, 0, 6400, 3900, 3]);
+  assert.deepEqual(open.months.at(-1), { month: '2026-05', expected: 2400, received: -500, cost: 500, costNote: 'Later', status: 'open' });
 });
 
 test('fund totals ignore pending and rejected money; shares are proportional', () => {
