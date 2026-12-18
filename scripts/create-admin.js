@@ -4,7 +4,7 @@ import { connectDB } from '../src/config/db.js';
 import { email as emailSchema, password as passwordSchema, text } from '../src/lib/schemas.js';
 import { hashPassword } from '../src/lib/security.js';
 import { audit } from '../src/lib/tx.js';
-import { LoginAttempt, Session, User } from '../src/models/index.js';
+import { LoginAttempt, STAFF_ROLES, Session, User } from '../src/models/index.js';
 import { createPrompt } from './prompt.js';
 
 const prompt = createPrompt();
@@ -20,7 +20,7 @@ try {
   const password = valid(passwordSchema, await prompt.ask('Password (hidden, 8+ characters with letters and numbers): ', true));
   if (await prompt.ask('Repeat password: ', true) !== password) throw new Error('The passwords do not match.');
   await connectDB();
-  const existing = await User.findOne({ email });
+  const existing = await User.findOne({ email, role: { $in: STAFF_ROLES } });
   if (existing && (await prompt.ask(`${email} already exists. Make it an active super admin with this password? (yes/no) `)) !== 'yes') throw new Error('Cancelled');
   const user = existing || new User({ email });
   user.set({ name, role: 'super_admin', status: 'active', passwordHash: await hashPassword(password), mustChangePassword: false, sessionVersion: (user.sessionVersion || 0) + 1 });

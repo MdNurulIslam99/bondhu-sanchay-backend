@@ -74,21 +74,41 @@ test('authentication, permissions, member privacy and password reset', { timeout
     assert.deepEqual(me.actions.faqs, ['view', 'create', 'update', 'delete']);
   });
 
-  await t.test('the user list includes website accounts, which cannot be changed there', async () => {
+  await t.test('the user list is for staff only; website accounts are not in it', async () => {
     await root.ok('POST', '/members', { name: 'Web Person', email: 'web@example.test', phone: '01755555555', status: 'active' });
     const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Web Person', email: 'web@example.test', phone: '01755555555', password: PASSWORD, agreeToTerms: true } });
     const { id } = signup.body.data.user;
     const everyone = await root.get('/users?limit=500');
-    assert.equal(everyone.some(user => user.id === id && user.role === 'member'), true);
+    assert.equal(everyone.some(user => user.id === id || user.role === 'member'), false);
     assert.equal(everyone.some(user => user.role === 'super_admin'), true);
     assert.equal(everyone.some(user => 'passwordHash' in user), false);
-    assert.deepEqual((await root.get('/users?role=member')).map(user => user.id), [id]);
+    assert.equal((await root.call('GET', '/users?role=member')).status, 422);
     assert.equal((await root.get('/users?role=viewer')).some(user => user.role !== 'viewer'), false);
-    assert.equal((await root.get(`/users/${id}`)).role, 'member');
+    assert.equal((await root.call('GET', `/users/${id}`)).status, 404);
     assert.equal((await root.call('PATCH', `/users/${id}`, { role: 'admin' })).status, 404);
     assert.equal((await root.call('PUT', `/users/${id}/password`, { password: 'Another123' })).status, 404);
     assert.equal((await root.call('DELETE', `/users/${id}`)).status, 404);
     assert.equal((await root.call('POST', '/user-permissions', { userId: id, pages: ['faqs'] })).status, 422);
+  });
+
+  await t.test('one email can have an admin account and a website account', async () => {
+    // A website account exists on web@example.test (the test above). An admin account can use the same email.
+    const staff = await root.ok('POST', '/users', { name: 'Web Staff', email: 'web@example.test', role: 'viewer', status: 'active', password: 'Staff12345' });
+    assert.equal(staff.role, 'viewer');
+    assert.equal((await root.call('POST', '/users', { name: 'Again', email: 'web@example.test', role: 'admin', status: 'active', password: 'Staff12345' })).status, 409);
+    // Each password opens its own account, and the audience picks it when both passwords are the same.
+    const asStaff = await app.request('/auth/login', { method: 'POST', body: { email: 'web@example.test', password: 'Staff12345', audience: 'staff' } });
+    assert.equal(asStaff.body.data.user.role, 'viewer');
+    assert.equal((await app.request('/auth/login', { method: 'POST', body: { email: 'web@example.test', password: 'Staff12345', audience: 'member' } })).status, 401);
+    const asMember = await app.request('/auth/login', { method: 'POST', body: { email: 'web@example.test', password: PASSWORD, audience: 'member' } });
+    assert.equal(asMember.body.data.user.role, 'member');
+    assert.equal((await app.request('/auth/login', { method: 'POST', body: { email: 'web@example.test', password: PASSWORD, audience: 'staff' } })).status, 401);
+    // And the other way round: a website account on an email that already has an admin account.
+    await root.ok('POST', '/users', { name: 'Admin First', email: 'both@example.test', role: 'accountant', status: 'active', password: 'Staff12345' });
+    await root.ok('POST', '/members', { name: 'Admin First', email: 'both@example.test', phone: '01766666666', status: 'active' });
+    const signup = await app.request('/auth/signup', { method: 'POST', body: { name: 'Admin First', email: 'both@example.test', phone: '01766666666', password: PASSWORD, agreeToTerms: true } });
+    assert.equal(signup.status, 201, JSON.stringify(signup.body));
+    assert.equal((await root.get('/users?limit=500')).filter(user => user.email === 'both@example.test').length, 1);
   });
 
   await t.test('users: temporary password, self protection and last super admin', async () => {

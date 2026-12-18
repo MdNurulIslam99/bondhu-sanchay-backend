@@ -7,7 +7,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '../src/config/db.js';
 import { DEFAULT_PAGES, DEFAULT_ROLE_ACTIONS } from '../src/lib/permissions.js';
 import { hashPassword } from '../src/lib/security.js';
-import { RoleAction, Setting, User, UserPermission } from '../src/models/index.js';
+import { RoleAction, STAFF_ROLES, Setting, User, UserPermission } from '../src/models/index.js';
 
 const USERS = [['Super Admin', 'super', 'super_admin'], ['Director', 'admin', 'admin'], ['Accountant', 'accountant', 'accountant'], ['Viewer', 'viewer', 'viewer']];
 
@@ -25,7 +25,7 @@ try {
     const domain = process.env.SEED_EMAIL_DOMAIN || 'bondhu.test';
     for (const [name, local, role] of USERS) {
       const email = `${local}@${domain}`;
-      if (await User.exists({ email })) { console.log(`${email}: already exists, unchanged`); continue; }
+      if (await User.exists({ email, role: { $in: STAFF_ROLES } })) { console.log(`${email}: already exists, unchanged`); continue; }
       const password = `${crypto.randomBytes(9).toString('base64url')}a1`;
       const user = await User.create({ name, email, role, status: 'active', passwordHash: await hashPassword(password), mustChangePassword: true });
       if (DEFAULT_PAGES[role]) await UserPermission.create({ userId: user._id, status: 'active', pages: DEFAULT_PAGES[role] });

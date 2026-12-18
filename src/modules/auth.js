@@ -12,7 +12,7 @@ import {
   randomToken, sha256, verifyPassword,
 } from '../lib/security.js';
 import { actorOf, audit, lock, transaction } from '../lib/tx.js';
-import { LoginAttempt, Member, PasswordReset, Session, User } from '../models/index.js';
+import { LoginAttempt, Member, PasswordReset, STAFF_ROLES, Session, User } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -24,6 +24,12 @@ const IP_FAILS = 20;
 
 const findByIdentifier = identifier => identifier.includes('@')
   ? { email: identifier.trim().toLowerCase() } : { phone: normalizePhone(identifier.trim()) };
+// Staff (admin panel) and website member accounts are separate, so one email can have both.
+// The admin panel asks for `staff`, the website for `member`. Without it, staff accounts are tried first.
+const AUDIENCES = { staff: { $in: STAFF_ROLES }, member: 'member' };
+const audienceOf = z.enum(['staff', 'member']).optional();
+const accountsFor = (query, audience, extra = {}) => User.find({ ...query, ...extra, ...(audience ? { role: AUDIENCES[audience] } : {}) });
+const staffFirst = (a, b) => Number(a.role === 'member') - Number(b.role === 'member');
 const lockKeys = user => [user.email, user.phone].filter(Boolean).map(value => `identifier:${sha256(value)}`);
 
 /** `membershipStatus`: whether a website account has been confirmed as a member. */
@@ -42,15 +48,20 @@ export async function userView(user) {
 const identity = async user => ({ user: await userView(user), ...await permissionsOf(user) });
 
 async function login(req, res) {
-  const { email: address, identifier = address, password: secret } = req.input.body;
+  const { email: address, identifier = address, password: secret, audience } = req.input.body;
   if (!identifier) throw invalid({ email: 'Enter your email or mobile number' });
   const query = findByIdentifier(identifier);
   const value = query.email ?? query.phone;
   const byIdentifier = await loginAttempt(`identifier:${sha256(value)}`, MAX_FAILS);
   const byIp = await loginAttempt(`ip:${sha256(req.ip || '')}`, IP_FAILS);
-  const user = value ? await User.findOne(query).select('+passwordHash') : null;
-  const valid = await verifyPassword(user?.passwordHash, secret);
-  if (!valid || user.status !== 'active') {
+  const accounts = value ? (await accountsFor(query, audience).select('+passwordHash')).sort(staffFirst) : [];
+  // The account whose password matches. A missing account still costs one hash, so the answer takes the same time.
+  let user = null;
+  for (const account of accounts) {
+    if (await verifyPassword(account.passwordHash, secret)) { user = account; break; }
+  }
+  if (!accounts.length) await verifyPassword(undefined, secret);
+  if (!user || user.status !== 'active') {
     await byIdentifier.failed();
     await byIp.failed();
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
@@ -79,7 +90,8 @@ const notApproved = () => new AppError(403, 'NOT_APPROVED',
 /** Only approved members get an account, and it is linked to their record at once. */
 async function signup(req, res) {
   const input = req.input.body;
-  if (await User.exists({ $or: [{ email: input.email }, { phone: input.phone }] })) {
+  // Only another website account blocks it: an admin account may share the email.
+  if (await User.exists({ role: 'member', $or: [{ email: input.email }, { phone: input.phone }] })) {
     throw conflict('An account with this email or number already exists.', 'ACCOUNT_EXISTS');
   }
   const passwordHash = await hashPassword(input.password);
@@ -132,14 +144,15 @@ async function forgotPassword(req, res) {
   if (!canSendCodes()) throw new AppError(503, 'DELIVERY_NOT_CONFIGURED', 'Password reset is not available right now');
   const identifier = req.input.body.identifier ?? req.input.body.email;
   if (!identifier) throw invalid({ identifier: 'Please enter your email or mobile number.' });
+  const audience = req.input.body.audience ?? 'member';
   const query = findByIdentifier(identifier);
-  const identifierHash = sha256(query.email ?? query.phone);
+  const identifierHash = sha256(`${audience}:${query.email ?? query.phone}`);
   const recent = await PasswordReset.findOne({ identifierHash, resendAt: { $gt: new Date() } }).lean();
   if (recent) {
     const seconds = Math.ceil((recent.resendAt - Date.now()) / 1000);
     throw new AppError(429, 'RESEND_TOO_SOON', `Please wait ${seconds} seconds before requesting a new code.`);
   }
-  const user = await User.findOne({ ...query, status: 'active' }).lean();
+  const user = (await accountsFor(query, audience, { status: 'active' }).lean())[0];
   const resetToken = randomToken();
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   const now = Date.now();
@@ -220,7 +233,7 @@ export default function authRoutes(api) {
   }, signup);
   api.post('/auth/login', {
     tag, summary: 'Log in with email or mobile number', limit: strict,
-    body: z.strictObject({ email: z.string().trim().max(120).optional(), identifier: z.string().trim().max(120).optional(), password: z.string().min(1, 'Enter your password').max(128) }),
+    body: z.strictObject({ email: z.string().trim().max(120).optional(), identifier: z.string().trim().max(120).optional(), password: z.string().min(1, 'Enter your password').max(128), audience: audienceOf }),
   }, login);
   api.get('/auth/me', { tag, summary: 'Signed-in user with pages and actions', access: 'user', allowPasswordChange: true },
     async (req, res) => send(res, await identity(req.user)));
@@ -248,7 +261,7 @@ export default function authRoutes(api) {
   }
 
   api.post('/auth/password/forgot', { tag, summary: 'Send a 6-digit reset code', limit: codes,
-    body: z.strictObject({ identifier: z.string().trim().min(3).max(120).optional(), email: z.string().trim().min(3).max(120).optional() }) }, forgotPassword);
+    body: z.strictObject({ identifier: z.string().trim().min(3).max(120).optional(), email: z.string().trim().min(3).max(120).optional(), audience: audienceOf }) }, forgotPassword);
   api.post('/auth/password/verify-otp', { tag, summary: 'Check the reset code', limit: strict,
     body: z.strictObject({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code'), resetToken: z.string().optional() }) }, verifyOtp);
   api.post('/auth/password/reset', { tag, summary: 'Set a new password after verifying the code', limit: strict,
