@@ -23,8 +23,10 @@ test('admin panel form payloads are accepted', { timeout: 180000 }, async t => {
 
   await t.test('investment, profit, project and section forms', async () => {
     await root.ok('POST', '/investments', { status: 'running', name: 'Mukto', investDate: '2026-07-01', amount: 20000, monthlyProfit: 700, firstProfitMonth: '2026-07' });
-    const record = await root.ok('POST', '/profits', { account: 'Mukto', month: '2026-07', collected: 700, cost: 0, note: '' });
-    await root.ok('PATCH', `/profits/${record.id}`, { collected: 650, cost: 50, note: 'fee' });
+    const record = await root.ok('POST', '/profits', { account: 'Mukto', month: '2026-07', collected: 700, note: '' });
+    await root.ok('PATCH', `/profits/${record.id}`, { collected: 650, note: 'fee' });
+    const cost = await root.ok('POST', '/costs', { account: 'Mukto', month: '2026-07', amount: 50, note: 'fee' });
+    await root.ok('PATCH', `/costs/${cost.id}`, { amount: 60, note: 'fee' });
     const project = { name: 'Form Project', account: 'Mukto', businessType: 'Other', status: 'running', startDate: '2026-07-01', location: '', contactPerson: '',
       contactMobile: '', showOnWebsite: 'yes', summary: '', images: [], description: '' };
     const saved = await root.ok('POST', '/projects', project);

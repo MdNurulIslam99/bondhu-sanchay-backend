@@ -93,12 +93,18 @@ test('every admin write is visible on the public API at once', { timeout: 180000
     const record = await root.ok('POST', '/profits', { accountId: entry.accountId, month: '2026-01', collected: 450 });
     await money({ profit: 450 });
     await totals({ profit: 450 });
-    await root.ok('PATCH', `/profits/${record.id}`, { collected: 480, cost: 20 });
+    await root.ok('PATCH', `/profits/${record.id}`, { collected: 480 });
     await money({ profit: 480 });
+    // A cost is always taken off the profit, wherever the profit is shown.
+    const cost = await root.ok('POST', '/costs', { accountId: entry.accountId, month: '2026-01', amount: 20 });
+    await money({ profit: 460 });
+    await totals({ profit: 460 });
     // A month after the closed profit sheet still counts in the public totals.
     await root.ok('POST', '/profits', { accountId: entry.accountId, month: '2026-11', collected: 100 });
-    await money({ profit: 580 });
-    await totals({ invested: 12000, profit: 580 });
+    await money({ profit: 560 });
+    await totals({ invested: 12000, profit: 560 });
+    await root.ok('PATCH', `/costs/${cost.id}`, { amount: 30 });
+    await money({ profit: 550 });
     await root.ok('PATCH', `/investment-accounts/${entry.accountId}`, { name: 'New Partner' });
     await money({ partner: 'New Partner' });
     const more = await root.ok('POST', '/investments', { accountId: entry.accountId, investDate: '2026-02-01', amount: 1000, monthlyProfit: 50, firstProfitMonth: '2026-02' });

@@ -141,7 +141,7 @@ async function applyProfit(submission, { accountId, month: key }, session) {
   if (!accountId) return;
   if (!await InvestmentAccount.exists({ _id: accountId }).session(session)) throw invalid({ accountId: 'Investment account not found' });
   const period = key || submission.months[0] || submission.date.slice(0, 7);
-  await Profit.updateOne({ accountId, month: period }, { $inc: { collected: submission.amount }, $setOnInsert: { cost: 0, note: 'From a verified payment' } }, { upsert: true, session });
+  await Profit.updateOne({ accountId, month: period }, { $inc: { collected: submission.amount }, $setOnInsert: { note: 'From a verified payment' } }, { upsert: true, session });
   submission.set({ appliedAccountId: accountId, appliedMonth: period });
 }
 

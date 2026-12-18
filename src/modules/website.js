@@ -92,7 +92,7 @@ function projectRoutes(api) {
     return rows.map(row => {
       const account = ledger.accounts.find(item => item.id === String(row.accountId));
       return { ...view(row), accountName: account?.name ?? '', account: account?.name ?? '', invested: account?.invested ?? 0,
-        monthlyProfit: account?.monthlyProfit ?? 0, profitCollected: account?.collected ?? 0 };
+        monthlyProfit: account?.monthlyProfit ?? 0, profitCollected: account?.net ?? 0 };
     });
   };
   const query = listQuery({ sort: ['startDate', 'name', 'status', 'sortOrder', 'createdAt'],

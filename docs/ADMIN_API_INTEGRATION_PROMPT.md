@@ -74,7 +74,8 @@ its key is listed. CSV: download `?format=csv` with the same filters (fetch as a
 | Payment Submissions | `/payment-submissions` | submittedAt, date, amount, status, memberName | status, category, type, from, to, memberId |
 | Withdrawals | `/withdrawals` | date, amount, status, createdAt | status, memberId |
 | Investment entries | `/investments` | investDate, amount, monthlyProfit, firstProfitMonth, status, createdAt | status, accountId |
-| Profit & Costs | `/profits` | month, collected, cost, createdAt | accountId, month |
+| Profits | `/profits` | month, collected, createdAt | accountId, month |
+| Costs | `/costs` | month, amount, createdAt | accountId, month |
 | Projects | `/projects` | startDate, name, status, sortOrder, createdAt | status, businessType, showOnWebsite, accountId |
 | Page Names | `/page-names` | order, name, status, createdAt | status |
 | Page Sections | `/page-sections` | displayOrder, title, position, status, createdAt | pageId, status |
@@ -125,17 +126,22 @@ and each row's `paidMonths` / `dueMonths`; paid dates come from `/payments?statu
 (read every page). Advance payments can fall after the last collection month.
 
 **Investments.** `GET /investment-accounts` returns accounts with `entries`, `months`, `projects`,
-`invested`, `monthlyProfit`, `monthsPassed`, `monthsCollected`, `collected`, `cost`, `pending`, and
+`invested`, `monthlyProfit`, `monthsPassed`, `monthsCollected`, `collected`, `cost`, `net`, `pending`, and
 `totals`. The detail route should use the account id: `GET /investment-accounts/:id`. Each month has
-`expected, collected, cost, pending, status, note, recordId`. With a `recordId` edit
-`PATCH /profits/:id`; otherwise `POST /profits { accountId, month, collected, cost, note }`.
+`expected, collected, cost, net, pending, status, note, recordId` (`collected` is the profit as recorded;
+`net = collected - cost`). With a `recordId` edit
+`PATCH /profits/:id`; otherwise `POST /profits { accountId, month, collected, note }`. A month's `cost` is read-only
+there: it is the total of that month's records on the Costs page (`/costs`).
 Creating an investment may send a new `name`, which creates the account. Deleting an entry can return
 409 `HAS_PROFIT_RECORDS`: confirm, then repeat with `?confirm=true`.
 
 On the Investments page, "Cash Balance" is `cash` and the monthly profit chart is
 `charts.monthlyProfit`, both from `GET /dashboard` (hide them if absent).
 
-**Profit & Costs.** Cards use `summary { earnedBeforeCosts, costs, profitCollected }` from the list response.
+**Profits and Costs** are two pages. Profits (`/profits`, fields `accountId, month, collected, note`; `collected` is the profit
+as recorded) shows the cards `summary { profit, costs, netProfit }`, and each row also carries `cost` and `net = collected - cost`
+(read-only). Costs (`/costs`, fields `accountId, month, amount (≥1), note`) shows
+`summary { costs }`. An account can have several costs in a month. Neither can be deleted.
 
 **Withdrawals.** New requests are always pending: remove the status field from the create form.
 Approve, Reject and Mark paid use `PATCH /withdrawals/:id/status`. Only pending requests are editable.

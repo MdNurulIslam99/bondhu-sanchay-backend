@@ -12,9 +12,10 @@ export const MODULES = {
   'payment-submissions': { actions: NO_DELETE, group: 'Finance' },
   dues: { actions: VIEW, group: 'Finance' },
   investments: { actions: CRUD, group: 'Finance' },
-  projects: { actions: CRUD, group: 'Finance' },
   profits: { actions: NO_DELETE, group: 'Finance' },
+  costs: { actions: NO_DELETE, group: 'Finance' },
   withdrawals: { actions: NO_DELETE, group: 'Finance' },
+  projects: { actions: CRUD, group: 'Website' },
   'page-names': { actions: CRUD, group: 'Website' },
   'page-sections': { actions: CRUD, group: 'Website' },
   faqs: { actions: CRUD, group: 'Website' },
@@ -38,13 +39,13 @@ export const DEFAULT_ROLE_ACTIONS = {
   admin: {
     ...readOnly,
     members: CRUD, payments: NO_DELETE, 'payment-submissions': NO_DELETE, investments: CRUD, projects: CRUD,
-    profits: NO_DELETE, withdrawals: NO_DELETE,
+    profits: NO_DELETE, costs: NO_DELETE, withdrawals: NO_DELETE,
     'page-names': CRUD, 'page-sections': CRUD, faqs: CRUD, notices: CRUD,
     settings: ['view', 'update'],
   },
   accountant: {
     ...readOnly,
-    members: ['view', 'update'], payments: NO_DELETE, 'payment-submissions': NO_DELETE, profits: NO_DELETE, withdrawals: NO_DELETE,
+    members: ['view', 'update'], payments: NO_DELETE, 'payment-submissions': NO_DELETE, profits: NO_DELETE, costs: NO_DELETE, withdrawals: NO_DELETE,
   },
   viewer: readOnly,
 };

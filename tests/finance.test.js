@@ -171,21 +171,36 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     const entry = await root.ok('POST', '/investments', { name: 'Ashik', investDate: '2026-01-01', amount: 40000, monthlyProfit: 2000, firstProfitMonth: '2026-01', status: 'running' });
     await root.ok('POST', '/investments', { name: 'ashik', investDate: '2026-02-01', amount: 10000, monthlyProfit: 400, firstProfitMonth: '2026-03' });
     assert.equal(await app.models.InvestmentAccount.countDocuments(), 1);
-    const record = await root.ok('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 1000, cost: 1000, note: 'Cashout' });
-    const again = await root.call('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 1, cost: 0 });
+    const record = await root.ok('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 2000, note: 'January' });
+    const again = await root.call('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 1 });
     assert.deepEqual([again.status, again.body.message], [409, 'This account already has a record for this month']);
-    const parallel = await Promise.all([1, 2, 3].map(() => root.call('POST', '/profits', { accountId: entry.accountId, month: '2026-02', collected: 2000, cost: 0 })));
+    const parallel = await Promise.all([1, 2, 3].map(() => root.call('POST', '/profits', { accountId: entry.accountId, month: '2026-02', collected: 2000 })));
     assert.equal(parallel.filter(result => result.status === 201).length, 1);
     assert.equal((await root.call('DELETE', `/profits/${record.id}`)).status, 404);
-    const summary = (await root.call('GET', '/profits')).body.summary;
-    assert.deepEqual(summary, { earnedBeforeCosts: 4000, costs: 1000, profitCollected: 3000 });
+    assert.equal((await root.call('POST', '/profits', { account: 'Ashik', month: '2026-03', collected: 1, cost: 5 })).status, 422);
+    assert.deepEqual((await root.call('GET', '/profits')).body.summary, { profit: 4000, costs: 0, netProfit: 4000 });
+    // Costs are separate records: several a month, never deleted, and kept out of the profit list.
+    const cost = await root.ok('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 1000, note: 'Cashout' });
+    await root.ok('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 50, note: 'Fee' });
+    assert.equal((await root.call('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 0 })).status, 422);
+    assert.equal((await root.call('DELETE', `/costs/${cost.id}`)).status, 404);
+    assert.deepEqual((await root.call('GET', '/costs')).body.summary, { costs: 1050 });
+    // The profit page shows the profit, the cost taken from it and what is left.
+    assert.deepEqual((await root.call('GET', '/profits')).body.summary, { profit: 4000, costs: 1050, netProfit: 2950 });
+    const january = (await root.get('/profits?month=2026-01'))[0];
+    assert.deepEqual([january.collected, january.cost, january.net], [2000, 1050, 950]);
+    assert.deepEqual((await root.get('/costs?month=2026-02')).length, 0);
+    await root.ok('PATCH', `/costs/${cost.id}`, { amount: 950 });
+    assert.equal((await root.get('/costs'))[0].account, 'Ashik');
+    assert.deepEqual((await root.call('GET', '/profits')).body.summary, { profit: 4000, costs: 1000, netProfit: 3000 });
     await root.ok('PATCH', `/investments/${entry.id}`, { name: 'Ashik Traders' });
     assert.equal((await root.get('/profits'))[0].account, 'Ashik Traders');
     const [account] = await root.get('/investment-accounts');
-    assert.deepEqual([account.invested, account.monthlyProfit, account.collected, account.pending], [50000, 2400, 3000, 2400]);
+    assert.deepEqual([account.invested, account.monthlyProfit, account.collected, account.cost, account.net, account.pending], [50000, 2400, 4000, 1000, 3000, 2400]);
     assert.equal((await root.call('DELETE', `/investments/${entry.id}`)).status, 409);
     await root.ok('DELETE', `/investments/${entry.id}?confirm=true`);
     assert.equal(await app.models.Profit.countDocuments(), 2);
+    assert.equal((await root.call('DELETE', `/investment-accounts/${entry.accountId}`)).status, 409);
   });
 
   await t.test('dues, reports, profit sheet and overview agree', async () => {
@@ -197,7 +212,7 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal(report.summary.cash, report.summary.collected + report.summary.profit - report.summary.invested - report.summary.paidOut);
     const sheet = await root.get('/profit-sheet');
     assert.equal(sheet.through, '2026-03');
-    assert.equal(sheet.totals.pending, sheet.totals.expected - sheet.totals.gross);
+    assert.equal(sheet.totals.pending, sheet.totals.expected - sheet.totals.gross - sheet.totals.cost);
     assert.equal(sheet.projects.every(row => Array.isArray(row.tranches)), true);
     const own = sheet.projects.filter(row => !row.personal);
     assert.equal(sheet.totals.net, own.reduce((total, row) => total + row.net, 0));

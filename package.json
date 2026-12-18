@@ -16,6 +16,7 @@
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
     "db:import": "node scripts/import-data.js",
+    "db:split-costs": "node scripts/split-costs.js",
     "admin:create": "node scripts/create-admin.js",
     "docs": "node scripts/docs.js"
   },

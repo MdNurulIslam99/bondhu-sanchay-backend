@@ -1,11 +1,11 @@
-// Investment accounts, the amounts placed in them, and the monthly profit and cost records.
+// Investment accounts, the amounts placed in them, and the monthly profit records and costs (kept apart).
 import { z } from 'zod';
 import { sum } from '../domain/calculations.js';
 import { conflict, invalid, notFound } from '../lib/errors.js';
 import { contains, send, sendList } from '../lib/respond.js';
 import { date, listQuery, month, objectId, optionalText, positiveTaka, taka, text } from '../lib/schemas.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
-import { InvestmentAccount, InvestmentEntry, Profit, Project } from '../models/index.js';
+import { Cost, InvestmentAccount, InvestmentEntry, Profit, Project } from '../models/index.js';
 import { loadLedger } from './ledger.js';
 
 const STATUS = z.enum(['running', 'completed', 'planned']);
@@ -61,7 +61,7 @@ function accountRoutes(api) {
       const ledger = await loadLedger();
       const needle = req.input.query.search?.toLowerCase();
       const accounts = ledger.accounts.filter(row => !needle || row.name.toLowerCase().includes(needle)).map(row => full(ledger, row));
-      send(res, accounts, { totals: Object.fromEntries(['invested', 'collected', 'cost', 'pending', 'monthlyProfit'].map(key => [key, sum(accounts, row => row[key])])),
+      send(res, accounts, { totals: Object.fromEntries(['invested', 'collected', 'cost', 'net', 'pending', 'monthlyProfit'].map(key => [key, sum(accounts, row => row[key])])),
         profitThroughMonth: ledger.settings.profitThroughMonth });
     });
     api.get(`${base}/:id`, { tag, summary: 'One account in detail', access: ['investments', 'view'] }, async (req, res) => {
@@ -90,8 +90,8 @@ function accountRoutes(api) {
         await lock('finance', session);
         const account = await InvestmentAccount.findById(req.input.params.id).session(session);
         if (!account) throw notFound('Account not found');
-        for (const model of [InvestmentEntry, Profit, Project]) {
-          if (await model.exists({ accountId: account._id }).session(session)) throw conflict('This account still has investments, profit records or projects.', 'ACCOUNT_IN_USE');
+        for (const model of [InvestmentEntry, Profit, Cost, Project]) {
+          if (await model.exists({ accountId: account._id }).session(session)) throw conflict('This account still has investments, profit records, costs or projects.', 'ACCOUNT_IN_USE');
         }
         await account.deleteOne({ session });
         await audit(actorOf(req), 'Deleted', 'investment-accounts', account._id, { before: view(account), session });
@@ -172,14 +172,24 @@ function entryRoutes(api) {
   }
 }
 
-const profitFields = { ...accountRefs, month, collected: taka, cost: taka, note: optionalText(2000) };
+const profitFields = { ...accountRefs, month, collected: taka, note: optionalText(2000) };
 const profitCreate = z.strictObject(profitFields).partial().required({ month: true, collected: true });
 const profitUpdate = z.strictObject(profitFields).partial();
 const duplicate = () => conflict('This account already has a record for this month', 'DUPLICATE_RECORD', { month: 'This account already has a record for this month' });
 
+/** Profit rows with that month's costs next to them: net is always the profit minus the cost. */
+async function withCosts(rows) {
+  const named = await withAccounts(rows);
+  const costs = await Cost.find({ accountId: { $in: rows.map(row => row.accountId) }, month: { $in: rows.map(row => row.month) } }, 'accountId month amount').lean();
+  return named.map(row => {
+    const cost = sum(costs.filter(item => String(item.accountId) === String(row.accountId) && item.month === row.month), item => item.amount);
+    return { ...row, cost, net: row.collected - cost };
+  });
+}
+
 function profitRoutes(api) {
-  const tag = 'Profit and costs';
-  const query = listQuery({ sort: ['month', 'collected', 'cost', 'createdAt'], filters: { accountId: objectId.optional(), account: z.string().max(120).optional(), month: month.optional() } });
+  const tag = 'Profits';
+  const query = listQuery({ sort: ['month', 'collected', 'createdAt'], filters: { accountId: objectId.optional(), account: z.string().max(120).optional(), month: month.optional() } });
   const find = async (id, session) => {
     const row = await Profit.findById(id).session(session || null);
     if (!row) throw notFound('Profit record not found');
@@ -198,7 +208,7 @@ function profitRoutes(api) {
       await audit(actorOf(req), 'Updated', 'profits', record._id, { before, after: view(record), session });
       return record;
     });
-    send(res, await single(withAccounts, row), { message: 'Record saved' });
+    send(res, await single(withCosts, row), { message: 'Record saved' });
   };
 
   for (const base of ['/profits', '/admin/profits']) {
@@ -207,27 +217,85 @@ function profitRoutes(api) {
       const filter = { ...(key ? { month: key } : {}) };
       if (accountId || account) filter.accountId = (await resolveAccount({ accountId, account }))._id;
       if (search) filter.$or = [{ accountId: { $in: await accountIds(search) } }, { month: contains(search) }, { note: contains(search) }];
-      const matching = await Profit.find(filter, 'collected cost').lean();
-      const collected = sum(matching, row => row.collected);
-      const cost = sum(matching, row => row.cost);
-      await sendList(res, { model: Profit, filter, query: req.input.query, map: withAccounts, name: 'profits', columns: ['id', 'accountId', 'accountName', 'month', 'collected', 'cost', 'note'],
-        extra: { summary: { earnedBeforeCosts: collected + cost, costs: cost, profitCollected: collected } } });
+      const matching = await Profit.find(filter, 'collected').lean();
+      // Costs are counted for the same account and month filters, even in a month that has no profit record.
+      const costFilter = { ...filter };
+      if (search) costFilter.$or = [{ accountId: { $in: await accountIds(search) } }, { month: contains(search) }, { note: contains(search) }];
+      const profit = sum(matching, row => row.collected);
+      const costs = sum(await Cost.find(costFilter, 'amount').lean(), row => row.amount);
+      await sendList(res, { model: Profit, filter, query: req.input.query, map: withCosts, name: 'profits', columns: ['id', 'accountId', 'accountName', 'month', 'collected', 'cost', 'net', 'note'],
+        extra: { summary: { profit, costs, netProfit: profit - costs } } });
     });
-    api.get(`${base}/:id`, { tag, summary: 'Read a record', access: ['profits', 'view'] }, async (req, res) => send(res, await single(withAccounts, await find(req.input.params.id))));
+    api.get(`${base}/:id`, { tag, summary: 'Read a record', access: ['profits', 'view'] }, async (req, res) => send(res, await single(withCosts, await find(req.input.params.id))));
     api.post(base, { tag, summary: 'Record a month\'s profit (one per account and month)', access: ['profits', 'create'], body: profitCreate }, async (req, res) => {
       const { accountId, account, accountName, ...input } = req.input.body;
       const row = await transaction(async session => {
         await lock('finance', session);
         const owner = await resolveAccount({ accountId, account, accountName }, session);
         if (await Profit.exists({ accountId: owner._id, month: input.month }).session(session)) throw duplicate();
-        const [created] = await Profit.create([{ cost: 0, ...input, accountId: owner._id }], { session });
+        const [created] = await Profit.create([{ ...input, accountId: owner._id }], { session });
         await audit(actorOf(req), 'Created', 'profits', created._id, { after: view(created), session });
         return created;
       });
-      send(res, await single(withAccounts, row), { status: 201, message: 'Profit recorded' });
+      send(res, await single(withCosts, row), { status: 201, message: 'Profit recorded' });
     });
     api.put(`${base}/:id`, { tag, summary: 'Edit a record', access: ['profits', 'update'], body: profitUpdate }, update);
     api.patch(`${base}/:id`, { tag, summary: 'Edit a record', access: ['profits', 'update'], body: profitUpdate }, update);
+  }
+}
+
+const costFields = { ...accountRefs, month, amount: positiveTaka, note: optionalText(2000) };
+const costCreate = z.strictObject(costFields).partial().required({ month: true, amount: true });
+const costUpdate = z.strictObject(costFields).partial();
+
+/** Costs are their own records, apart from profit. An account can have more than one in a month. */
+function costRoutes(api) {
+  const tag = 'Costs';
+  const query = listQuery({ sort: ['month', 'amount', 'createdAt'], filters: { accountId: objectId.optional(), account: z.string().max(120).optional(), month: month.optional() } });
+  const find = async (id, session) => {
+    const row = await Cost.findById(id).session(session || null);
+    if (!row) throw notFound('Cost not found');
+    return row;
+  };
+  const update = async (req, res) => {
+    const { accountId, account, accountName, ...patch } = req.input.body;
+    const row = await transaction(async session => {
+      await lock('finance', session);
+      const record = await find(req.input.params.id, session);
+      const before = view(record);
+      if (accountId || account || accountName) record.accountId = (await resolveAccount({ accountId, account, accountName }, session))._id;
+      record.set(patch);
+      await record.save({ session });
+      await audit(actorOf(req), 'Updated', 'costs', record._id, { before, after: view(record), session });
+      return record;
+    });
+    send(res, await single(withAccounts, row), { message: 'Cost saved' });
+  };
+
+  for (const base of ['/costs', '/admin/costs']) {
+    api.get(base, { tag, summary: 'List costs with the total', access: ['costs', 'view'], query }, async (req, res) => {
+      const { accountId, account, month: key, search } = req.input.query;
+      const filter = { ...(key ? { month: key } : {}) };
+      if (accountId || account) filter.accountId = (await resolveAccount({ accountId, account }))._id;
+      if (search) filter.$or = [{ accountId: { $in: await accountIds(search) } }, { month: contains(search) }, { note: contains(search) }];
+      const matching = await Cost.find(filter, 'amount').lean();
+      await sendList(res, { model: Cost, filter, query: req.input.query, map: withAccounts, name: 'costs', columns: ['id', 'accountId', 'accountName', 'month', 'amount', 'note'],
+        extra: { summary: { costs: sum(matching, row => row.amount) } } });
+    });
+    api.get(`${base}/:id`, { tag, summary: 'Read a cost', access: ['costs', 'view'] }, async (req, res) => send(res, await single(withAccounts, await find(req.input.params.id))));
+    api.post(base, { tag, summary: 'Record a cost against an account and month', access: ['costs', 'create'], body: costCreate }, async (req, res) => {
+      const { accountId, account, accountName, ...input } = req.input.body;
+      const row = await transaction(async session => {
+        await lock('finance', session);
+        const owner = await resolveAccount({ accountId, account, accountName }, session);
+        const [created] = await Cost.create([{ ...input, accountId: owner._id }], { session });
+        await audit(actorOf(req), 'Created', 'costs', created._id, { after: view(created), session });
+        return created;
+      });
+      send(res, await single(withAccounts, row), { status: 201, message: 'Cost recorded' });
+    });
+    api.put(`${base}/:id`, { tag, summary: 'Edit a cost', access: ['costs', 'update'], body: costUpdate }, update);
+    api.patch(`${base}/:id`, { tag, summary: 'Edit a cost', access: ['costs', 'update'], body: costUpdate }, update);
   }
 }
 
@@ -235,4 +303,5 @@ export default function investmentRoutes(api) {
   accountRoutes(api);
   entryRoutes(api);
   profitRoutes(api);
+  costRoutes(api);
 }

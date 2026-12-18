@@ -47,8 +47,10 @@ const bodies = {
   'PATCH /investment-accounts/:id': { name: 'Postman Test Account 2' },
   'POST /investments': { accountId: '{{newAccountId}}', investDate: '2026-11-01', amount: 1, monthlyProfit: 0, firstProfitMonth: '2026-12', status: 'planned' },
   'PATCH /investments/:id': { monthlyProfit: 0, status: 'planned' },
-  'POST /profits': { accountId: '{{newAccountId}}', month: '2026-11', collected: 0, cost: 0, note: 'Postman test' },
+  'POST /profits': { accountId: '{{newAccountId}}', month: '2026-11', collected: 0, note: 'Postman test' },
   'PATCH /profits/:id': { note: 'Updated from Postman' },
+  'POST /costs': { accountId: '{{newAccountId}}', month: '2026-11', amount: 1, note: 'Postman test' },
+  'PATCH /costs/:id': { note: 'Updated from Postman' },
   'POST /projects': { name: 'Postman Test Project', accountId: '{{newAccountId}}', businessType: 'Other', status: 'planned', startDate: '2026-11-01', location: 'Dhaka', contactPerson: '', contactMobile: '', showOnWebsite: 'no', summary: 'Postman test', description: '<p>Postman test</p>', images: [] },
   'PATCH /projects/:id': { summary: 'Updated from Postman' },
   'POST /page-names': { name: 'Postman Test Page', status: 'inactive' },
@@ -66,7 +68,7 @@ const bodies = {
 // Path prefix -> variable name. GET uses "{{name}}Id" (filled by the list), changes use "new{{Name}}Id".
 const resources = {
   members: 'member', 'member-leads': 'lead', payments: 'payment', 'payment-submissions': 'submission', 'admin/payments': 'submission', withdrawals: 'withdrawal',
-  'investment-accounts': 'account', investments: 'investment', profits: 'profit', projects: 'project', 'page-names': 'page',
+  'investment-accounts': 'account', investments: 'investment', profits: 'profit', costs: 'cost', projects: 'project', 'page-names': 'page',
   'page-sections': 'section', faqs: 'faq', notices: 'notice', users: 'user', 'user-permissions': 'permission', 'member-accounts': 'websiteAccount', messages: 'message',
 };
 const capital = value => value[0].toUpperCase() + value.slice(1);
