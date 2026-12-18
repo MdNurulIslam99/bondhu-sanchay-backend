@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { linkedMember } from '../lib/api.js';
 import { AppError, conflict, invalid } from '../lib/errors.js';
 import { canSendCodes, sendResetCode } from '../lib/notify.js';
@@ -125,6 +126,8 @@ async function changePassword(req, res) {
   send(res, await createSession(res, updated), { message: 'Password changed' });
 }
 
+const SEND_FLOOR_MS = env.nodeEnv === 'test' ? 0 : 1500;
+
 async function forgotPassword(req, res) {
   if (!canSendCodes()) throw new AppError(503, 'DELIVERY_NOT_CONFIGURED', 'Password reset is not available right now');
   const identifier = req.input.body.identifier ?? req.input.body.email;
@@ -145,8 +148,18 @@ async function forgotPassword(req, res) {
     tokenHash: sha256(resetToken), identifierHash, userId: user?._id, otpHash: sha256(`${code}:${resetToken}`),
     expiresAt: new Date(now + OTP_TTL_MS), resendAt: new Date(now + RESEND_MS), deleteAt: new Date(now + 60 * 60 * 1000),
   });
-  // Not awaited: the response must look and take the same whether or not the account exists.
-  if (user) Promise.resolve(sendResetCode(user, code)).catch((error) => console.error('Password reset email could not be sent:', error?.message));
+  // The email is sent before answering: on Vercel a function stops once it has replied, so a background send is lost.
+  // Every request waits at least SEND_FLOOR_MS, so a known and an unknown account take about the same time to answer.
+  const began = Date.now();
+  if (user) {
+    try {
+      await Promise.race([sendResetCode(user, code), new Promise((_, reject) => setTimeout(() => reject(new Error('mail server too slow')), 9000))]);
+    } catch (error) {
+      console.error('Password reset email could not be sent:', error?.message);
+    }
+  } else console.log('Password reset asked for an email/number with no active account: no email was sent');
+  const remaining = SEND_FLOOR_MS - (Date.now() - began);
+  if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
   res.cookie(RESET_COOKIE, resetToken, { ...cookieOptions, maxAge: 60 * 60 * 1000 });
   send(res, { resetToken, expiresInSeconds: OTP_TTL_MS / 1000, resendInSeconds: RESEND_MS / 1000 },
     { status: 202, message: 'If the account exists, a code has been sent.' });
