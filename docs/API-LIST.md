@@ -233,7 +233,7 @@ Most paths also work with an `/admin` prefix (for example `/admin/members`), and
 | PATCH | `/investments/:id` | Edit an entry | `investments.update` |
 | DELETE | `/investments/:id` | Delete an entry (needs ?confirm=true when the account has profit records) | `investments.delete` |
 
-#### Profit and costs
+#### Profits
 
 | Method | Path | Purpose | Access |
 | --- | --- | --- | --- |
@@ -242,6 +242,16 @@ Most paths also work with an `/admin` prefix (for example `/admin/members`), and
 | POST | `/profits` | Record a month's profit (one per account and month) | `profits.create` |
 | PUT | `/profits/:id` | Edit a record | `profits.update` |
 | PATCH | `/profits/:id` | Edit a record | `profits.update` |
+
+#### Costs
+
+| Method | Path | Purpose | Access |
+| --- | --- | --- | --- |
+| GET | `/costs` | List costs with the total | `costs.view` |
+| GET | `/costs/:id` | Read a cost | `costs.view` |
+| POST | `/costs` | Record a cost against an account and month | `costs.create` |
+| PUT | `/costs/:id` | Edit a cost | `costs.update` |
+| PATCH | `/costs/:id` | Edit a cost | `costs.update` |
 
 #### Projects
 

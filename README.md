@@ -22,6 +22,7 @@ npm run dev                # http://localhost:5001
 | `npm run db:local` | Local MongoDB without installing anything (development only) |
 | `npm run db:migrate -- --reset-empty` | Also drop empty collections of an older version |
 | `npm run db:import -- --dry-run [folder]` | Show what would be imported |
+| `npm run db:split-costs` | Move costs out of profit records into `/costs` and give the Costs page to anyone who had Profits (safe to repeat) |
 | `npm run db:seed -- --users` | One account per staff role with a temporary password |
 | `npm run docs` | Rebuild the API list, `docs/openapi.json` and the Postman collection |
 | `node scripts/update-website-content.js` | One-off: wording for the Member Request and Contact Us pages; asks before saving |
@@ -92,7 +93,7 @@ Staff can withdraw or restore a website account's access with `POST /member-acco
 | `payments` | `/payments`, `PATCH /payments/:id/status` |
 | `paymentSubmissions`, `reviewSubmission` | `/payment-submissions`, `POST /payment-submissions/:id/review { decision, note }` |
 | `investments`, account pages | `/investments`, `GET /investment-accounts` |
-| `projects`, `profits`, `withdrawals` | `/projects`, `/profits`, `/withdrawals` |
+| `projects`, `profits`, `costs`, `withdrawals` | `/projects`, `/profits`, `/costs`, `/withdrawals` |
 | `pageNames`, `pageSections` | `/page-names`, `/page-sections`, `/page-sections/next-position` |
 | `faqs`, `notices` | `/faqs`, `/notices` |
 | `users`, `userPermissions` | `/users`, `PUT /users/:id/password`, `/user-permissions` |
@@ -126,7 +127,7 @@ The static export cannot show new projects or members. Fetch in the browser (for
 - A verified savings payment creates one deposit per selected month. If a month is already paid,
   or the amount differs from months × monthly fee, staff must decide (`months`, `confirmAmountMismatch`).
 - A verified profit payment counts as profit by itself, or is booked on an account when `accountId` is sent.
-- Tranches are `/investments`; collections are `/profits`. Personal profit is an account with nothing invested.
+- Tranches are `/investments`; collections are `/profits` (the profit as recorded) and costs are `/costs`, kept apart. Net profit is always profit minus costs. Personal profit is an account with nothing invested.
   Pages of text (privacy, terms, refund) are page names and sections.
 - Expected profit counts entries with status `running` (the admin panel's rule), so completing an
   entry also removes it from past expected amounts.

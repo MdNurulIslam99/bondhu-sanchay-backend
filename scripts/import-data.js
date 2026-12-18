@@ -9,7 +9,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '../src/config/db.js';
 import { cleanHtml } from '../src/lib/html.js';
 import { audit } from '../src/lib/tx.js';
-import { Faq, InvestmentAccount, InvestmentEntry, Member, PageName, PageSection, Payment, Profit, Project, Setting } from '../src/models/index.js';
+import { Cost, Faq, InvestmentAccount, InvestmentEntry, Member, PageName, PageSection, Payment, Profit, Project, Setting } from '../src/models/index.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -43,7 +43,7 @@ try {
     .filter(row => row.cell !== null)));
   console.log(`Source: ${folder}`);
   console.log({ members: MEMBERS.length, deposits: deposits.length, investments: investments.INVESTMENTS.length, profitRecords: investments.PROFIT_RECORDS.length,
-    projects: PROJECTS.length, pages: website.websitePageNames.length, sections: website.websiteSections.length, faqs: website.websiteFaqs.length });
+    costs: investments.COSTS?.length ?? 0, projects: PROJECTS.length, pages: website.websitePageNames.length, sections: website.websiteSections.length, faqs: website.websiteFaqs.length });
 
   if (!dryRun) {
     await connectDB();
@@ -80,6 +80,10 @@ try {
     for (const { id, account: name, ...record } of investments.PROFIT_RECORDS) {
       const accountId = await account(name);
       await addMissing('profitRecords', Profit, { accountId, month: record.month }, { ...record, accountId });
+    }
+    for (const { id, account: name, ...cost } of investments.COSTS ?? []) {
+      const accountId = await account(name);
+      await addMissing('costs', Cost, { accountId, month: cost.month, amount: cost.amount }, { ...cost, accountId });
     }
     for (const [index, { id, account: name, description, ...project }] of PROJECTS.entries()) {
       const nameKey = project.name.toLowerCase();

@@ -15,8 +15,9 @@ const monthTitle = key => new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en
 const point = (key, value) => ({ month: key, label: monthTitle(key), value });
 const collectionMonths = ledger => monthsBetween(ledger.settings.collectionStart, ledger.settings.lastCollectionMonth);
 const collectedIn = (ledger, key) => sum(ledger.payments.filter(row => row.month === key), row => row.amount);
-/** Profit received in a month: account records plus verified profit payments dated in it. */
+/** Profit of a month after costs: account records plus verified profit payments dated in it, minus the month's costs. */
 const profitIn = (ledger, key) => sum(ledger.profits.filter(row => row.month === key), row => row.collected)
+  - sum(ledger.costs.filter(row => row.month === key), row => row.amount)
   + sum(ledger.submissions.filter(row => row.status === 'verified' && row.category === 'profit' && !row.appliedAccountId && (row.months?.[0] || row.date.slice(0, 7)) === key), row => row.amount);
 
 function monthDetail(ledger, key) {
@@ -55,7 +56,7 @@ function investmentRows(ledger, share) {
     // Several projects of one account share its money; it is shown on the first so totals stay right.
     const first = ledger.projects.find(row => id(row.accountId) === id(project.accountId)) === project;
     const invested = first ? account?.invested ?? 0 : 0;
-    const profit = first ? account?.collected ?? 0 : 0;
+    const profit = first ? account?.net ?? 0 : 0;
     return { id: id(project._id), slug: project.slug, name: project.name, category: project.businessType, partner: account?.name ?? '', status: project.status,
       invested, monthlyProfit: first ? account?.monthlyProfit ?? 0 : 0, profit, yourShare: share === null ? null : Math.round((invested + profit) * share) };
   });

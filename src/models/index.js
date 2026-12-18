@@ -191,9 +191,16 @@ export const Profit = define('Profit', 'profits', {
   accountId: required(ObjectId),
   month: required(String),
   collected: money,
-  cost: money,
   note: { type: String, default: '' },
 }, [[{ accountId: 1, month: 1 }, unique]]);
+
+/** Money spent out of an account's profit (cashout fees and the like). Kept apart from profit; an account can have several a month. */
+export const Cost = define('Cost', 'costs', {
+  accountId: required(ObjectId),
+  month: required(String),
+  amount: money,
+  note: { type: String, default: '' },
+}, [[{ accountId: 1, month: 1 }]]);
 
 export const Withdrawal = define('Withdrawal', 'withdrawals', {
   memberId: required(ObjectId),

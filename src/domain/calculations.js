@@ -47,22 +47,29 @@ export function memberDues(member, payments, settings) {
   };
 }
 
-/** One investment account: what is expected, received and still pending month by month. */
-export function accountSummary(account, entries, records, through) {
+/**
+ * One investment account: what is expected, received and still pending month by month.
+ * `collected` is the profit as typed on the profit record. A month's `cost` is the total of that
+ * month's cost records, and `net` is always collected minus cost. Every balance uses `net`. For pending profit a month's cost counts as paid, as in the sheet.
+ */
+export function accountSummary(account, entries, records, through, allCosts = []) {
   const own = entries.filter(row => id(row.accountId) === id(account._id));
   const profits = records.filter(row => id(row.accountId) === id(account._id));
-  const starts = [...own.map(row => row.firstProfitMonth), ...profits.map(row => row.month)].sort();
+  const costs = allCosts.filter(row => id(row.accountId) === id(account._id));
+  const starts = [...own.map(row => row.firstProfitMonth), ...profits.map(row => row.month), ...costs.map(row => row.month)].sort();
   const months = starts.length ? monthsBetween(starts[0], `${through.slice(0, 4)}-12`).map(month => {
     const record = profits.find(row => row.month === month);
     const expected = sum(own.filter(row => row.status === 'running' && row.firstProfitMonth <= month), row => row.monthlyProfit);
     const collected = record?.collected ?? 0;
-    const cost = record?.cost ?? 0;
-    const received = collected + cost;
+    const monthCosts = costs.filter(row => row.month === month);
+    const cost = sum(monthCosts, row => row.amount);
     const due = month <= through;
+    // Pending profit: what was expected, less what came in and what the cost took (the sheet counts a cashout cost as paid).
+    const received = collected + cost;
     const status = (expected > 0 && received >= expected) || (expected === 0 && received > 0) ? 'collected'
       : received > 0 ? 'partial' : expected > 0 ? (due ? 'pending' : 'upcoming') : 'none';
-    return { month, expected, collected, cost, received, due, pending: due ? Math.max(0, expected - received) : 0, status,
-      note: record?.note ?? '', recordId: record ? id(record._id) : null };
+    return { month, expected, collected, cost, net: collected - cost, received, due, pending: due ? Math.max(0, expected - received) : 0, status,
+      note: record?.note ?? '', costNote: monthCosts.map(row => row.note).filter(Boolean).join('; '), recordId: record ? id(record._id) : null };
   }) : [];
   const passed = months.filter(row => row.due && row.expected > 0);
   return {
@@ -75,7 +82,8 @@ export function accountSummary(account, entries, records, through) {
     monthsPassed: passed.length,
     monthsCollected: passed.filter(row => row.status === 'collected').length,
     collected: sum(profits, row => row.collected),
-    cost: sum(profits, row => row.cost),
+    cost: sum(costs, row => row.amount),
+    net: sum(profits, row => row.collected) - sum(costs, row => row.amount),
     expected: sum(months.filter(row => row.due), row => row.expected),
     pending: sum(months, row => row.pending),
   };
@@ -85,17 +93,18 @@ export function accountSummary(account, entries, records, through) {
 export function profitLedger(account, through) {
   const closed = account.months.filter(row => row.month <= through);
   const expected = sum(closed, row => row.expected);
-  const gross = sum(closed, row => row.received);
+  const gross = sum(closed, row => row.collected);
+  const received = sum(closed, row => row.received);
   return {
-    months: closed.map(row => ({ month: row.month, expected: row.expected, received: row.collected, cost: row.cost, costNote: row.note,
+    months: closed.map(row => ({ month: row.month, expected: row.expected, received: row.net, cost: row.cost, costNote: row.costNote,
       status: row.recordId ? 'collected' : 'due' })),
     monthsRun: closed.length,
     monthsCollected: closed.filter(row => row.recordId).length,
     expected,
     gross,
-    net: sum(closed, row => row.collected),
+    net: sum(closed, row => row.net),
     cost: sum(closed, row => row.cost),
-    pending: expected - gross,
+    pending: expected - received,
   };
 }
 
@@ -104,8 +113,9 @@ export function fundTotals({ payments, accounts, submissions, withdrawals }) {
   const verified = submissions.filter(row => row.status === 'verified');
   // Profit submissions booked onto an account record are already inside that record.
   const submissionProfit = sum(verified.filter(row => row.category === 'profit' && !row.appliedAccountId), row => row.amount);
-  const accountProfit = sum(accounts, row => row.collected);
-  const uninvestedProfit = sum(accounts.filter(row => row.invested === 0), row => row.collected);
+  // Profit that counts is the net: what was earned minus the costs.
+  const accountProfit = sum(accounts, row => row.net);
+  const uninvestedProfit = sum(accounts.filter(row => row.invested === 0), row => row.net);
   const collected = sum(payments.filter(row => row.status === 'verified'), row => row.amount);
   const invested = sum(accounts, row => row.invested);
   const paidOut = sum(withdrawals.filter(row => row.status === 'paid'), row => row.amount);
@@ -115,6 +125,7 @@ export function fundTotals({ payments, accounts, submissions, withdrawals }) {
     collected,
     invested,
     profit,
+    earned: sum(accounts, row => row.collected) + submissionProfit,
     projectProfit: accountProfit - uninvestedProfit,
     personalProfit: uninvestedProfit + submissionProfit,
     cost: sum(accounts, row => row.cost),

@@ -41,7 +41,7 @@ function publicProjects(ledger) {
       placeholder: row.placeholder, facts: row.facts, sortOrder: row.sortOrder,
       ...(ledger.settings.publicShowMoney ? {
         partner: account?.name ?? '', amount: account?.invested ?? 0, monthlyProfit: account?.monthlyProfit ?? 0,
-        profit: account?.collected ?? 0, investedSince: first || row.startDate,
+        profit: account?.net ?? 0, investedSince: first || row.startDate,
       } : {}),
     };
   });

@@ -1572,9 +1572,10 @@
                         "payment-submissions",
                         "dues",
                         "investments",
-                        "projects",
                         "profits",
+                        "costs",
                         "withdrawals",
+                        "projects",
                         "page-names",
                         "page-sections",
                         "faqs",
@@ -1692,9 +1693,10 @@
                         "payment-submissions",
                         "dues",
                         "investments",
-                        "projects",
                         "profits",
+                        "costs",
                         "withdrawals",
+                        "projects",
                         "page-names",
                         "page-sections",
                         "faqs",
@@ -1773,9 +1775,10 @@
                         "payment-submissions",
                         "dues",
                         "investments",
-                        "projects",
                         "profits",
+                        "costs",
                         "withdrawals",
+                        "projects",
                         "page-names",
                         "page-sections",
                         "faqs",
@@ -1949,19 +1952,18 @@
                           ]
                         }
                       },
-                      "projects": {
+                      "profits": {
                         "type": "array",
                         "items": {
                           "type": "string",
                           "enum": [
                             "view",
                             "create",
-                            "update",
-                            "delete"
+                            "update"
                           ]
                         }
                       },
-                      "profits": {
+                      "costs": {
                         "type": "array",
                         "items": {
                           "type": "string",
@@ -1980,6 +1982,18 @@
                             "view",
                             "create",
                             "update"
+                          ]
+                        }
+                      },
+                      "projects": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "view",
+                            "create",
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -2126,19 +2140,18 @@
                           ]
                         }
                       },
-                      "projects": {
+                      "profits": {
                         "type": "array",
                         "items": {
                           "type": "string",
                           "enum": [
                             "view",
                             "create",
-                            "update",
-                            "delete"
+                            "update"
                           ]
                         }
                       },
-                      "profits": {
+                      "costs": {
                         "type": "array",
                         "items": {
                           "type": "string",
@@ -2157,6 +2170,18 @@
                             "view",
                             "create",
                             "update"
+                          ]
+                        }
+                      },
+                      "projects": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "view",
+                            "create",
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -2303,19 +2328,18 @@
                           ]
                         }
                       },
-                      "projects": {
+                      "profits": {
                         "type": "array",
                         "items": {
                           "type": "string",
                           "enum": [
                             "view",
                             "create",
-                            "update",
-                            "delete"
+                            "update"
                           ]
                         }
                       },
-                      "profits": {
+                      "costs": {
                         "type": "array",
                         "items": {
                           "type": "string",
@@ -2334,6 +2358,18 @@
                             "view",
                             "create",
                             "update"
+                          ]
+                        }
+                      },
+                      "projects": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "view",
+                            "create",
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -10053,7 +10089,7 @@
     "/profits": {
       "get": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "List profit records with totals",
         "description": "Staff with permission profits.view",
@@ -10103,7 +10139,6 @@
               "enum": [
                 "month",
                 "collected",
-                "cost",
                 "createdAt"
               ]
             }
@@ -10172,7 +10207,7 @@
       },
       "post": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Record a month's profit (one per account and month)",
         "description": "Staff with permission profits.create",
@@ -10209,11 +10244,6 @@
                     "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                   },
                   "collected": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000000
-                  },
-                  "cost": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000000
@@ -10245,7 +10275,7 @@
     "/profits/{id}": {
       "get": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Read a record",
         "description": "Staff with permission profits.view",
@@ -10278,7 +10308,7 @@
       },
       "put": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Edit a record",
         "description": "Staff with permission profits.update",
@@ -10324,11 +10354,6 @@
                     "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                   },
                   "collected": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000000
-                  },
-                  "cost": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000000
@@ -10354,7 +10379,7 @@
       },
       "patch": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Edit a record",
         "description": "Staff with permission profits.update",
@@ -10400,11 +10425,6 @@
                     "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                   },
                   "collected": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000000
-                  },
-                  "cost": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000000
@@ -10432,7 +10452,7 @@
     "/admin/profits": {
       "get": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "List profit records with totals",
         "description": "Staff with permission profits.view",
@@ -10482,7 +10502,6 @@
               "enum": [
                 "month",
                 "collected",
-                "cost",
                 "createdAt"
               ]
             }
@@ -10551,7 +10570,7 @@
       },
       "post": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Record a month's profit (one per account and month)",
         "description": "Staff with permission profits.create",
@@ -10592,11 +10611,6 @@
                     "minimum": 0,
                     "maximum": 1000000000
                   },
-                  "cost": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000000
-                  },
                   "note": {
                     "type": "string",
                     "maxLength": 2000
@@ -10624,7 +10638,7 @@
     "/admin/profits/{id}": {
       "get": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Read a record",
         "description": "Staff with permission profits.view",
@@ -10657,7 +10671,7 @@
       },
       "put": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Edit a record",
         "description": "Staff with permission profits.update",
@@ -10703,11 +10717,6 @@
                     "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                   },
                   "collected": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000000
-                  },
-                  "cost": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000000
@@ -10733,7 +10742,7 @@
       },
       "patch": {
         "tags": [
-          "Profit and costs"
+          "Profits"
         ],
         "summary": "Edit a record",
         "description": "Staff with permission profits.update",
@@ -10783,9 +10792,730 @@
                     "minimum": 0,
                     "maximum": 1000000000
                   },
-                  "cost": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/costs": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "List costs with the total",
+        "description": "Staff with permission costs.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "type": "string",
+              "enum": [
+                "month",
+                "amount",
+                "createdAt"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Record a cost against an account and month",
+        "description": "Staff with permission costs.create",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
                     "type": "integer",
-                    "minimum": 0,
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "month",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/costs/{id}": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Read a cost",
+        "description": "Staff with permission costs.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Edit a cost",
+        "description": "Staff with permission costs.update",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Edit a cost",
+        "description": "Staff with permission costs.update",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/admin/costs": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "List costs with the total",
+        "description": "Staff with permission costs.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "type": "string",
+              "enum": [
+                "month",
+                "amount",
+                "createdAt"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Record a cost against an account and month",
+        "description": "Staff with permission costs.create",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "month",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/admin/costs/{id}": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Read a cost",
+        "description": "Staff with permission costs.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Edit a cost",
+        "description": "Staff with permission costs.update",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Edit a cost",
+        "description": "Staff with permission costs.update",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "accountName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "month": {
+                    "type": "string",
+                    "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
                     "maximum": 1000000000
                   },
                   "note": {

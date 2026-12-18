@@ -112,6 +112,14 @@
       "value": ""
     },
     {
+      "key": "costId",
+      "value": ""
+    },
+    {
+      "key": "newCostId",
+      "value": ""
+    },
+    {
       "key": "projectId",
       "value": ""
     },
@@ -1926,7 +1934,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"admin\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"projects\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"page-names\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-sections\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"faqs\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"notices\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"audit\": [\n      \"view\"\n    ],\n    \"settings\": [\n      \"view\",\n      \"update\"\n    ]\n  },\n  \"accountant\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"update\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  },\n  \"viewer\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\"\n    ],\n    \"payments\": [\n      \"view\"\n    ],\n    \"payment-submissions\": [\n      \"view\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\"\n    ],\n    \"withdrawals\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  }\n}",
+                  "raw": "{\n  \"admin\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-names\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-sections\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"faqs\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"notices\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"audit\": [\n      \"view\"\n    ],\n    \"settings\": [\n      \"view\",\n      \"update\"\n    ]\n  },\n  \"accountant\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"update\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  },\n  \"viewer\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\"\n    ],\n    \"payments\": [\n      \"view\"\n    ],\n    \"payment-submissions\": [\n      \"view\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\"\n    ],\n    \"costs\": [\n      \"view\"\n    ],\n    \"withdrawals\": [\n      \"view\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3958,7 +3966,7 @@
           ]
         },
         {
-          "name": "Profit and costs",
+          "name": "Profits",
           "item": [
             {
               "name": "List profit records with totals",
@@ -3996,7 +4004,7 @@
                       "key": "sort",
                       "value": "month",
                       "disabled": true,
-                      "description": "month | collected | cost | createdAt"
+                      "description": "month | collected | createdAt"
                     },
                     {
                       "key": "order",
@@ -4094,7 +4102,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountId\": \"{{newAccountId}}\",\n  \"month\": \"2026-11\",\n  \"collected\": 0,\n  \"cost\": 0,\n  \"note\": \"Postman test\"\n}",
+                  "raw": "{\n  \"accountId\": \"{{newAccountId}}\",\n  \"month\": \"2026-11\",\n  \"collected\": 0,\n  \"note\": \"Postman test\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4144,6 +4152,209 @@
                     {
                       "key": "id",
                       "value": "{{newProfitId}}"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"Updated from Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Costs",
+          "item": [
+            {
+              "name": "List costs with the total",
+              "request": {
+                "method": "GET",
+                "description": "List costs with the total.",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/costs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "costs"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "month",
+                      "disabled": true,
+                      "description": "month | amount | createdAt"
+                    },
+                    {
+                      "key": "order",
+                      "value": "asc",
+                      "disabled": true,
+                      "description": "asc | desc"
+                    },
+                    {
+                      "key": "format",
+                      "value": "csv",
+                      "disabled": true,
+                      "description": "json | csv"
+                    },
+                    {
+                      "key": "accountId",
+                      "value": "{{accountId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "account",
+                      "value": "Mukto",
+                      "disabled": true
+                    },
+                    {
+                      "key": "month",
+                      "value": "2026-11",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  const value = body.data[0] && body.data[0].id;",
+                      "  if (value) pm.collectionVariables.set('costId', value);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read a cost",
+              "request": {
+                "method": "GET",
+                "description": "Read a cost.",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/costs/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "costs",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{costId}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Record a cost against an account and month",
+              "request": {
+                "method": "POST",
+                "description": "Record a cost against an account and month.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/costs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "costs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountId\": \"{{newAccountId}}\",\n  \"month\": \"2026-11\",\n  \"amount\": 1,\n  \"note\": \"Postman test\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  const value = body.data.id;",
+                      "  if (value) pm.collectionVariables.set('newCostId', value);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Edit a cost",
+              "request": {
+                "method": "PATCH",
+                "description": "Edit a cost.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/costs/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "costs",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{newCostId}}"
                     }
                   ]
                 },
