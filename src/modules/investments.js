@@ -296,6 +296,15 @@ function costRoutes(api) {
     });
     api.put(`${base}/:id`, { tag, summary: 'Edit a cost', access: ['costs', 'update'], body: costUpdate }, update);
     api.patch(`${base}/:id`, { tag, summary: 'Edit a cost', access: ['costs', 'update'], body: costUpdate }, update);
+    api.delete(`${base}/:id`, { tag, summary: 'Delete a cost (the profit goes up by that amount again)', access: ['costs', 'delete'] }, async (req, res) => {
+      await transaction(async session => {
+        await lock('finance', session);
+        const record = await find(req.input.params.id, session);
+        await record.deleteOne({ session });
+        await audit(actorOf(req), 'Deleted', 'costs', record._id, { before: view(record), session });
+      });
+      send(res, null, { message: 'Cost deleted' });
+    });
   }
 }
 

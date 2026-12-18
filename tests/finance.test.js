@@ -6,6 +6,8 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
   const app = await startApp();
   t.after(app.stop);
   const root = await app.staff('super_admin');
+  const accountant = await app.staff('accountant');
+  const admin = await app.staff('admin');
   await root.ok('PUT', '/settings', { collectionStart: '2026-01', lastCollectionMonth: '2026-03', profitThroughMonth: '2026-03', monthlyAmount: 500 });
   const rahim = await root.ok('POST', '/members', { name: 'Rahim', phone: '01711000001', email: 'rahim@example.test', status: 'active', joinDate: '2026-01-01' });
   const karim = await root.ok('POST', '/members', { name: 'Karim', phone: '01711000002', status: 'active', joinDate: '2026-01-01' });
@@ -89,13 +91,14 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
   });
 
   await t.test('only a super admin or admin can delete a submission; balances follow', async () => {
-    const accountant = await app.staff('accountant');
-    const admin = await app.staff('admin');
     const start = await collection();
     const row = (await submit({ transactionId: 'TRX-0006', months: ['2026-04'] })).body.data;
     await root.ok('POST', `/payment-submissions/${row.id}/review`, { decision: 'verified' }, 200);
     assert.equal(await collection(), start + 500);
     for (const who of [accountant, member]) assert.equal((await who.call('DELETE', `/payment-submissions/${row.id}`)).status, 403);
+    const fromSubmission = await app.models.Payment.findOne({ submissionId: row.id, status: 'verified' }).lean();
+    const refused = await admin.call('DELETE', `/payments/${fromSubmission._id}`);
+    assert.deepEqual([refused.status, refused.body.error.code], [409, 'FROM_SUBMISSION']);
     assert.equal(await collection(), start + 500);
 
     await admin.ok('DELETE', `/payment-submissions/${row.id}`);
@@ -124,7 +127,7 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal((await root.call('PATCH', `/payment-submissions/${row.id}`, { description: 'x' })).status, 409);
   });
 
-  await t.test('deposits: one verified per month, reverse instead of delete', async () => {
+  await t.test('deposits: one verified per month, reversing keeps the record', async () => {
     const one = await root.ok('POST', '/payments', { member: 'Karim', month: '2026-01', amount: 500, paidDate: '10/25', method: '', trxId: '', status: 'pending' });
     const two = await root.ok('POST', '/payments', { memberId: karim.id, month: '2026-01' });
     await root.ok('PATCH', `/payments/${one.id}/status`, { status: 'verified' });
@@ -132,7 +135,6 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal((await root.call('POST', '/payments', { memberId: karim.id, month: '2026-01', status: 'verified' })).status, 409);
     assert.equal((await root.call('PATCH', `/payments/${one.id}`, { amount: 900 })).status, 409);
     await root.ok('PATCH', `/payments/${one.id}`, { paidDate: '2026-01-10', amount: 500 });
-    assert.equal((await root.call('DELETE', `/payments/${one.id}`)).status, 404);
     await root.ok('PATCH', `/payments/${one.id}/status`, { status: 'reversed' });
     assert.equal((await root.call('PATCH', `/payments/${one.id}/status`, { status: 'verified' })).status, 409);
     await root.ok('PATCH', `/payments/${two.id}/status`, { status: 'verified' });
@@ -142,6 +144,27 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.match(csv.headers.get('content-type'), /text\/csv/);
     assert.match(csv.body, /"memberName"/);
     assert.equal((await root.call('DELETE', `/members/${karim.id}`)).status, 409);
+  });
+
+  await t.test('only a super admin or admin can delete a deposit; the balance follows', async () => {
+    const start = await collection();
+    const paid = await root.ok('POST', '/payments', { memberId: karim.id, month: '2026-08', amount: 500, status: 'verified' });
+    assert.equal(await collection(), start + 500);
+    assert.equal((await accountant.call('DELETE', `/payments/${paid.id}`)).status, 403);
+    assert.equal(await collection(), start + 500);
+    await admin.ok('DELETE', `/payments/${paid.id}`);
+    assert.equal(await collection(), start);
+    assert.equal((await root.call('GET', `/payments/${paid.id}`)).status, 404);
+    assert.equal((await root.call('DELETE', `/payments/${paid.id}`)).status, 404);
+    const kept = await app.models.AuditLog.findOne({ action: 'Deleted deposit', entityId: paid.id }).lean();
+    assert.deepEqual([kept.before.month, kept.before.amount], ['2026-08', 500]);
+    // Pending and reversed deposits can be deleted too, through the admin address as well.
+    const pending = await root.ok('POST', '/payments', { memberId: karim.id, month: '2026-09' });
+    await root.ok('DELETE', `/admin/deposits/${pending.id}`);
+    const reversed = await root.ok('POST', '/payments', { memberId: karim.id, month: '2026-10', status: 'verified' });
+    await root.ok('PATCH', `/payments/${reversed.id}/status`, { status: 'reversed' });
+    await root.ok('DELETE', `/payments/${reversed.id}`);
+    assert.equal(await collection(), start);
   });
 
   await t.test('renaming a member keeps the history', async () => {
@@ -179,11 +202,15 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal((await root.call('DELETE', `/profits/${record.id}`)).status, 404);
     assert.equal((await root.call('POST', '/profits', { account: 'Ashik', month: '2026-03', collected: 1, cost: 5 })).status, 422);
     assert.deepEqual((await root.call('GET', '/profits')).body.summary, { profit: 4000, costs: 0, netProfit: 4000 });
-    // Costs are separate records: several a month, never deleted, and kept out of the profit list.
+    // Costs are separate records: several a month, and kept out of the profit list.
     const cost = await root.ok('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 1000, note: 'Cashout' });
     await root.ok('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 50, note: 'Fee' });
     assert.equal((await root.call('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 0 })).status, 422);
-    assert.equal((await root.call('DELETE', `/costs/${cost.id}`)).status, 404);
+    // A cost can be deleted; the profit it was taken from goes back up.
+    const temporary = await root.ok('POST', '/costs', { account: 'Ashik', month: '2026-01', amount: 7 });
+    assert.equal((await root.call('GET', '/costs')).body.summary.costs, 1057);
+    assert.equal((await root.call('DELETE', `/costs/${temporary.id}`)).status, 200);
+    assert.equal((await root.call('DELETE', `/costs/${temporary.id}`)).status, 404);
     assert.deepEqual((await root.call('GET', '/costs')).body.summary, { costs: 1050 });
     // The profit page shows the profit, the cost taken from it and what is left.
     assert.deepEqual((await root.call('GET', '/profits')).body.summary, { profit: 4000, costs: 1050, netProfit: 2950 });

@@ -226,7 +226,7 @@ async function remove(req, id) {
 }
 
 // Deleting is fixed to these roles; Role Actions cannot give it to anyone else.
-const DELETE_ROLES = new Set(['super_admin', 'admin']);
+export const DELETE_ROLES = new Set(['super_admin', 'admin']);
 
 const reviewOptions = {
   note: optionalText(500).optional(), months: months.optional(), confirmAmountMismatch: z.boolean().optional(),

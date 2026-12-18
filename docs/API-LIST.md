@@ -198,6 +198,7 @@ Most paths also work with an `/admin` prefix (for example `/admin/members`), and
 | PUT | `/payments/:id` | Edit a deposit | `payments.update` |
 | PATCH | `/payments/:id` | Edit a deposit | `payments.update` |
 | PATCH | `/payments/:id/status` | Verify or reverse | `payments.update` |
+| DELETE | `/payments/:id` | Delete a deposit of any status (super admin or admin) | `payments.view` |
 | POST | `/payments` | Staff record a deposit, or a member submits a payment (body has "category") | `payments.create` |
 
 #### Withdrawals
@@ -252,6 +253,7 @@ Most paths also work with an `/admin` prefix (for example `/admin/members`), and
 | POST | `/costs` | Record a cost against an account and month | `costs.create` |
 | PUT | `/costs/:id` | Edit a cost | `costs.update` |
 | PATCH | `/costs/:id` | Edit a cost | `costs.update` |
+| DELETE | `/costs/:id` | Delete a cost (the profit goes up by that amount again) | `costs.delete` |
 
 #### Projects
 

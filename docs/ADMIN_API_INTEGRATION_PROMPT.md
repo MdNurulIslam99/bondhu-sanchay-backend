@@ -86,7 +86,9 @@ its key is listed. CSV: download `?format=csv` with the same filters (fetch as a
 | Audit Log | `/audit-logs` | at, action, entity, userName | user, userId, action, entity, from, to |
 
 Edit with `PATCH /<path>/:id`, create with `POST`, delete with `DELETE`. There is **no delete** for
-deposits, submissions, profits or withdrawals.
+profits or withdrawals (costs can be deleted: `DELETE /costs/:id`, the profit goes back up). Deposits and submissions can be deleted only by a super admin or admin
+(`DELETE /payments/:id`, `DELETE /payment-submissions/:id`): show the Delete button for those two roles only, whatever Role Actions says.
+A deposit that came from a submission answers 409 `FROM_SUBMISSION`: delete the submission instead.
 
 Rows already contain the names the UI shows: `memberName` and `member`, `accountName` and `account`.
 Links now use ids: send `memberId` and `accountId` from dropdowns, with the id as the option value.
@@ -141,7 +143,7 @@ On the Investments page, "Cash Balance" is `cash` and the monthly profit chart i
 **Profits and Costs** are two pages. Profits (`/profits`, fields `accountId, month, collected, note`; `collected` is the profit
 as recorded) shows the cards `summary { profit, costs, netProfit }`, and each row also carries `cost` and `net = collected - cost`
 (read-only). Costs (`/costs`, fields `accountId, month, amount (≥1), note`) shows
-`summary { costs }`. An account can have several costs in a month. Neither can be deleted.
+`summary { costs }`. An account can have several costs in a month. A profit record cannot be deleted; a cost can (`DELETE /costs/:id`).
 
 **Withdrawals.** New requests are always pending: remove the status field from the create form.
 Approve, Reject and Mark paid use `PATCH /withdrawals/:id/status`. Only pending requests are editable.

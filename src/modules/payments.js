@@ -1,4 +1,5 @@
-// Monthly deposits and withdrawals. Financial records are never deleted, only reversed or rejected.
+// Monthly deposits and withdrawals. A deposit is normally reversed; only a super admin or admin can delete one.
+// Withdrawals are never deleted, only rejected.
 import { z } from 'zod';
 import { conflict, forbidden, invalid, notFound } from '../lib/errors.js';
 import { allows } from '../lib/permissions.js';
@@ -9,7 +10,7 @@ import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
 import { LedgerEntry, Member, PAYMENT_TYPES, Payment, Withdrawal } from '../models/index.js';
 import { memberRefs, resolveMember } from './members.js';
 import { getSettings } from './settings.js';
-import { memberSubmit, parseMemberSubmission, submissionView, trxKeyOf } from './submissions.js';
+import { DELETE_ROLES, memberSubmit, parseMemberSubmission, submissionView, trxKeyOf } from './submissions.js';
 
 const method = z.string().trim().transform((value, context) => {
   if (!value) return '';
@@ -137,6 +138,20 @@ function depositRoutes(api) {
     api.put(`${base}/:id`, { tag, summary: 'Edit a deposit', access: ['payments', 'update'], body: paymentUpdate }, update);
     api.patch(`${base}/:id`, { tag, summary: 'Edit a deposit', access: ['payments', 'update'], body: paymentUpdate }, update);
     api.patch(`${base}/:id/status`, { tag, summary: 'Verify or reverse', access: ['payments', 'update'], body: z.strictObject({ status: PAYMENT_STATUS }) }, update);
+    api.delete(`${base}/:id`, { tag, summary: 'Delete a deposit of any status (super admin or admin)', access: ['payments', 'view'] }, async (req, res) => {
+      // Fixed to these two roles, whatever Role Actions says.
+      if (!DELETE_ROLES.has(req.user.role)) throw forbidden('Only a Super Admin or Admin can delete a deposit.');
+      await transaction(async session => {
+        await lock('finance', session);
+        const row = await find(req.input.params.id, session);
+        // A deposit made from a payment submission is deleted together with that submission, so the two never disagree.
+        if (row.submissionId) throw conflict('This deposit came from a payment submission. Delete that payment on Payment Submissions instead.', 'FROM_SUBMISSION');
+        await row.deleteOne({ session });
+        // The audit log keeps a copy, so a deleted deposit can still be traced.
+        await audit(actorOf(req), 'Deleted deposit', 'payments', row._id, { before: view(row), session });
+      });
+      send(res, null, { message: 'Deposit deleted' });
+    });
   }
   api.post('/admin/deposits', { tag, summary: 'Record a deposit', access: ['payments', 'create'], body: paymentCreate },
     async (req, res) => send(res, await createDeposit(req, req.input.body), { status: 201, message: 'Deposit recorded' }));

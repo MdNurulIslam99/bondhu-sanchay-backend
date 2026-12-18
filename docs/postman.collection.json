@@ -1934,7 +1934,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"admin\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-names\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-sections\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"faqs\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"notices\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"audit\": [\n      \"view\"\n    ],\n    \"settings\": [\n      \"view\",\n      \"update\"\n    ]\n  },\n  \"accountant\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"update\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  },\n  \"viewer\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\"\n    ],\n    \"payments\": [\n      \"view\"\n    ],\n    \"payment-submissions\": [\n      \"view\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\"\n    ],\n    \"costs\": [\n      \"view\"\n    ],\n    \"withdrawals\": [\n      \"view\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  }\n}",
+                  "raw": "{\n  \"admin\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-names\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"page-sections\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"faqs\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"notices\": [\n      \"view\",\n      \"create\",\n      \"update\",\n      \"delete\"\n    ],\n    \"audit\": [\n      \"view\"\n    ],\n    \"settings\": [\n      \"view\",\n      \"update\"\n    ]\n  },\n  \"accountant\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\",\n      \"update\"\n    ],\n    \"payments\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"payment-submissions\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"costs\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"withdrawals\": [\n      \"view\",\n      \"create\",\n      \"update\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  },\n  \"viewer\": {\n    \"dashboard\": [\n      \"view\"\n    ],\n    \"members\": [\n      \"view\"\n    ],\n    \"payments\": [\n      \"view\"\n    ],\n    \"payment-submissions\": [\n      \"view\"\n    ],\n    \"dues\": [\n      \"view\"\n    ],\n    \"investments\": [\n      \"view\"\n    ],\n    \"profits\": [\n      \"view\"\n    ],\n    \"costs\": [\n      \"view\"\n    ],\n    \"withdrawals\": [\n      \"view\"\n    ],\n    \"projects\": [\n      \"view\"\n    ],\n    \"page-names\": [\n      \"view\"\n    ],\n    \"page-sections\": [\n      \"view\"\n    ],\n    \"faqs\": [\n      \"view\"\n    ],\n    \"notices\": [\n      \"view\"\n    ],\n    \"audit\": [\n      \"view\"\n    ]\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5914,6 +5914,58 @@
                 {
                   "key": "id",
                   "value": "{{newSubmissionId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monthly deposits: Delete a deposit of any status (super admin or admin)",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete a deposit of any status (super admin or admin).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{newPaymentId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Costs: Delete a cost (the profit goes up by that amount again)",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete a cost (the profit goes up by that amount again).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/costs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "costs",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{newCostId}}"
                 }
               ]
             }

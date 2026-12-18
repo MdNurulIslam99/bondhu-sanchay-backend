@@ -1970,7 +1970,8 @@
                           "enum": [
                             "view",
                             "create",
-                            "update"
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -2158,7 +2159,8 @@
                           "enum": [
                             "view",
                             "create",
-                            "update"
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -2346,7 +2348,8 @@
                           "enum": [
                             "view",
                             "create",
-                            "update"
+                            "update",
+                            "delete"
                           ]
                         }
                       },
@@ -7213,6 +7216,39 @@
             "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Monthly deposits"
+        ],
+        "summary": "Delete a deposit of any status (super admin or admin)",
+        "description": "Staff with permission payments.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
       }
     },
     "/payments/{id}/status": {
@@ -7677,6 +7713,39 @@
             }
           }
         },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Monthly deposits"
+        ],
+        "summary": "Delete a deposit of any status (super admin or admin)",
+        "description": "Staff with permission payments.view",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "2XX": {
             "description": "Success: { success: true, data, message, pagination? }"
@@ -11173,6 +11242,39 @@
             "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Delete a cost (the profit goes up by that amount again)",
+        "description": "Staff with permission costs.delete",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
       }
     },
     "/admin/costs": {
@@ -11528,6 +11630,39 @@
             }
           }
         },
+        "responses": {
+          "2XX": {
+            "description": "Success: { success: true, data, message, pagination? }"
+          },
+          "4XX": {
+            "description": "Error: { success: false, message, errors: { field: message }, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Costs"
+        ],
+        "summary": "Delete a cost (the profit goes up by that amount again)",
+        "description": "Staff with permission costs.delete",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "2XX": {
             "description": "Success: { success: true, data, message, pagination? }"
