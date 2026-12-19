@@ -12,7 +12,7 @@ import { loadLedger } from './ledger.js';
 import { memberRefs, resolveMember } from './members.js';
 
 export const trxKeyOf = value => String(value || '').toUpperCase().replace(/\s+/g, '');
-const needsTrx = new Set(['bKash', 'Nagad', 'Rocket', 'Bank']);
+// const needsTrx = new Set(['bKash', 'Nagad', 'Rocket', 'Bank']); // only used when the transaction ID is required again
 const MAX_MEMBER_AMOUNT = 10_000_000;
 
 /** Accepts both spellings: "bKash" (admin panel) and "bkash" (website). */
@@ -61,7 +61,8 @@ function check(row) {
   else if (row.date > today()) fields.date = 'The payment date cannot be in the future.';
   if (!row.type) fields.type = 'Please choose a payment type.';
   if (row.category === 'savings' && !row.months?.length) fields.months = 'Please select the month(s) this savings payment is for.';
-  if (needsTrx.has(row.type) && !row.trxId) fields.trxId = `Please enter the ${row.type} transaction ID.`;
+  // The transaction ID is optional for now. Uncomment to require it again for mobile and bank payments.
+  // if (needsTrx.has(row.type) && !row.trxId) fields.trxId = `Please enter the ${row.type} transaction ID.`;
   if (Object.keys(fields).length) throw invalid(fields);
 }
 
