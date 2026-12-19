@@ -108,6 +108,12 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal((await root.call('DELETE', `/payment-submissions/${row.id}`)).status, 404);
     assert.equal(await app.models.LedgerEntry.countDocuments({ submissionId: row.id, active: true }), 0);
     assert.deepEqual((await app.models.Payment.find({ submissionId: row.id }).lean()).map(deposit => deposit.status), ['reversed']);
+    // The reversed deposit it leaves behind holds no money, so it can be deleted from Monthly Deposits.
+    const leftover = (await app.models.Payment.find({ submissionId: row.id }).lean())[0];
+    assert.equal((await accountant.call('DELETE', `/payments/${leftover._id}`)).status, 403);
+    await admin.ok('DELETE', `/payments/${leftover._id}`);
+    assert.equal(await app.models.Payment.countDocuments({ submissionId: row.id }), 0);
+    assert.equal(await collection(), start);
     const kept = await app.models.AuditLog.findOne({ action: 'Deleted payment', entityId: row.id }).lean();
     assert.equal(kept.before.trxId, 'TRX-0006');
 

@@ -144,8 +144,9 @@ function depositRoutes(api) {
       await transaction(async session => {
         await lock('finance', session);
         const row = await find(req.input.params.id, session);
-        // A deposit made from a payment submission is deleted together with that submission, so the two never disagree.
-        if (row.submissionId) throw conflict('This deposit came from a payment submission. Delete that payment on Payment Submissions instead.', 'FROM_SUBMISSION');
+        // A live deposit made from a payment submission is deleted together with that submission, so the two never disagree.
+        // A reversed one holds no money (deleting the payment leaves it behind as history), so it can be cleared here.
+        if (row.submissionId && row.status !== 'reversed') throw conflict('This deposit came from a payment submission. Delete that payment on Payment Submissions instead.', 'FROM_SUBMISSION');
         await row.deleteOne({ session });
         // The audit log keeps a copy, so a deleted deposit can still be traced.
         await audit(actorOf(req), 'Deleted deposit', 'payments', row._id, { before: view(row), session });
