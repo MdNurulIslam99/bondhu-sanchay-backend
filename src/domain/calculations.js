@@ -7,6 +7,7 @@ export function today(now = new Date()) {
   const parts = Object.fromEntries(dhaka.formatToParts(now).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+
 export const currentMonth = now => today(now).slice(0, 7);
 
 export function monthsBetween(from, to) {
