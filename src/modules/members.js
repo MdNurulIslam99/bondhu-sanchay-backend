@@ -74,6 +74,26 @@ async function audience(req) {
   throw forbidden(req.user.role === 'member' ? 'Your account is waiting to be approved as a member' : 'Permission denied');
 }
 
+/**
+ * A website account belongs to a member by their mobile number, so when an admin changes the member's mobile
+ * number or email the account follows. Without this the account no longer matches the member and cannot log in.
+ */
+async function syncAccounts(member, before, session) {
+  const change = {};
+  if (member.phone && member.phone !== before.phone) change.phone = member.phone;
+  if (member.email && member.email !== before.email) change.email = member.email;
+  if (!Object.keys(change).length) return;
+  for (const account of await User.find({ memberId: member._id, role: 'member' }).session(session)) {
+    const taken = Object.keys(change).map(key => ({ [key]: change[key] }));
+    if (await User.exists({ _id: { $ne: account._id }, role: 'member', $or: taken }).session(session)) {
+      throw conflict('Another website account already uses this mobile number or email.', 'ACCOUNT_EXISTS',
+        Object.fromEntries(Object.keys(change).map(key => [key, 'Already used by another website account'])));
+    }
+    account.set(change);
+    await account.save({ session });
+  }
+}
+
 export default function memberRoutes(api) {
   const tag = 'Members';
   const query = listQuery({ sort: ['sl', 'name', 'status', 'createdAt', 'dueAmount', 'paidAmount'], defaultOrder: 'asc', filters: { status: STATUS.optional() } });
@@ -133,6 +153,7 @@ export default function memberRoutes(api) {
         row.set(input);
         if (status && status !== row.status) statusChange(row, status, settings);
         await row.save({ session });
+        await syncAccounts(row, before, session);
         await audit(actorOf(req), 'Updated', 'members', row._id, { before, after: view(row), session });
         return view(row);
       });
