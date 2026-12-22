@@ -101,10 +101,15 @@ function accountRoutes(api) {
   }
 }
 
-const entryFields = { ...accountRefs, name: text(120), investDate: date, amount: positiveTaka, monthlyProfit: taka, firstProfitMonth: month, status: STATUS };
-const entryCreate = z.strictObject(entryFields).partial().required({ investDate: true, amount: true, monthlyProfit: true, firstProfitMonth: true });
+const entryFields = { ...accountRefs, name: text(120), investDate: date, amount: positiveTaka, monthlyProfit: taka, firstProfitMonth: month, firstProfitDate: date, status: STATUS };
+// The first profit is given as a month, or as a date whose month is used. A date wins when both are sent.
+const entryCreate = z.strictObject(entryFields).partial().required({ investDate: true, amount: true, monthlyProfit: true })
+  .refine(input => input.firstProfitMonth || input.firstProfitDate, { message: 'This field is required', path: ['firstProfitMonth'] });
 const entryUpdate = z.strictObject(entryFields).partial();
-const entryColumns = ['id', 'accountId', 'name', 'investDate', 'amount', 'monthlyProfit', 'rate', 'firstProfitMonth', 'status'];
+const entryColumns = ['id', 'accountId', 'name', 'investDate', 'amount', 'monthlyProfit', 'rate', 'firstProfitMonth', 'firstProfitDate', 'status'];
+/** Keeps the month and the date in step: the month is always the month of the date. */
+const firstProfit = input => input.firstProfitDate ? { ...input, firstProfitMonth: input.firstProfitDate.slice(0, 7) }
+  : input.firstProfitMonth ? { ...input, firstProfitDate: '' } : input;
 
 /** Rows of the admin "Investments" page. Also available as a project's tranches. */
 function entryRoutes(api) {
@@ -123,7 +128,7 @@ function entryRoutes(api) {
       const before = view(entry);
       if (accountId || account || accountName) entry.accountId = (await resolveAccount({ accountId, account, accountName }, session))._id;
       else if (name) await rename(req, await InvestmentAccount.findById(entry.accountId).session(session), name, session);
-      entry.set(patch);
+      entry.set(firstProfit(patch));
       await entry.save({ session });
       await audit(actorOf(req), 'Updated', 'investments', entry._id, { before, after: view(entry), session });
       return entry;
@@ -148,7 +153,7 @@ function entryRoutes(api) {
           : title ? await InvestmentAccount.findOne({ nameKey: title.toLowerCase() }).session(session) : null;
         if (!existing && !title) throw invalid({ name: 'This field is required' });
         const owner = existing || await createAccount(req, title, session);
-        const [created] = await InvestmentEntry.create([{ status: 'running', ...input, accountId: owner._id }], { session });
+        const [created] = await InvestmentEntry.create([{ status: 'running', ...firstProfit(input), accountId: owner._id }], { session });
         await audit(actorOf(req), 'Created', 'investments', created._id, { after: view(created), session });
         return created;
       });

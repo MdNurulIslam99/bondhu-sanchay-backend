@@ -200,6 +200,13 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
   await t.test('investment accounts, profit uniqueness, rename and guarded delete', async () => {
     const entry = await root.ok('POST', '/investments', { name: 'Ashik', investDate: '2026-01-01', amount: 40000, monthlyProfit: 2000, firstProfitMonth: '2026-01', status: 'running' });
     await root.ok('POST', '/investments', { name: 'ashik', investDate: '2026-02-01', amount: 10000, monthlyProfit: 400, firstProfitMonth: '2026-03' });
+    // A first-profit date works too: its month is what the profit runs by, and the day is kept for display.
+    const dated = await root.ok('POST', '/investments', { name: 'Ashik', investDate: '2026-02-01', amount: 1000, monthlyProfit: 0, firstProfitDate: '2026-03-17' });
+    assert.deepEqual([dated.firstProfitMonth, dated.firstProfitDate], ['2026-03', '2026-03-17']);
+    const moved = await root.ok('PATCH', `/investments/${dated.id}`, { firstProfitDate: '2026-05-02' });
+    assert.deepEqual([moved.firstProfitMonth, moved.firstProfitDate], ['2026-05', '2026-05-02']);
+    assert.equal((await root.call('POST', '/investments', { name: 'Ashik', investDate: '2026-02-01', amount: 1000, monthlyProfit: 0 })).status, 422);
+    await root.ok('DELETE', `/investments/${dated.id}`);
     assert.equal(await app.models.InvestmentAccount.countDocuments(), 1);
     const record = await root.ok('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 2000, note: 'January' });
     const again = await root.call('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 1 });
