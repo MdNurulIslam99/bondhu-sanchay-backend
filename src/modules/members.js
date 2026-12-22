@@ -6,10 +6,12 @@ import { allows } from '../lib/permissions.js';
 import { contains, send, sendList, sendRows } from '../lib/respond.js';
 import { date, email, listQuery, objectId, optionalPhone, optionalText, positiveTaka, text } from '../lib/schemas.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
-import { Member, Payment, Submission, User, Withdrawal } from '../models/index.js';
+import { LedgerEntry, Member, Payment, Profit, Submission, User, Withdrawal } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
 import { getSettings } from './settings.js';
 
+// Only these roles may delete a member together with their payment history (the same rule as deleting a payment).
+const PURGE_ROLES = new Set(['super_admin', 'admin']);
 const STATUS = z.enum(['pending', 'active', 'inactive']);
 const TRANSITIONS = { pending: ['active'], active: ['inactive'], inactive: ['active'] };
 const optionalNid = z.union([z.literal(''), z.string().trim().regex(/^\d{10,17}$/, 'NID must be 10–17 digits')]);
@@ -65,6 +67,14 @@ const dueFields = dues => ({ paidCount: dues.paidCount, expectedCount: dues.expe
 /** Fields every signed-in member may see. */
 const directoryRow = (ledger, member) => ({ id: String(member._id), sl: member.sl, name: member.name, phone: member.phone, status: member.status,
   joinDate: member.joinDate || '', monthly: member.monthly, ...dueFields(memberAccount(ledger, member)) });
+/** A member's own contact details. Other members never see these; only staff with the Members page do. */
+export const ownDetails = member => ({ email: member.email || '', address: member.address || '', nominee: member.nominee || '' });
+/** Profile photos that members set on their website account, added to directory rows (not to staff rows). */
+async function withAvatars(rows) {
+  const owners = await User.find({ role: 'member', linkStatus: 'approved', avatar: { $gt: '' }, memberId: { $in: rows.map(row => row.id) } }).select('memberId avatar').lean();
+  const byMember = new Map(owners.map(user => [String(user.memberId), user.avatar]));
+  return rows.map(row => ({ ...row, avatar: byMember.get(row.id) || '' }));
+}
 const staffRow = (ledger, member) => ({ ...view(member), ...dueFields(memberAccount(ledger, member)) });
 
 /** Staff with the Members page see everything; approved members see the directory. */
@@ -107,10 +117,11 @@ export default function memberRoutes(api) {
       if (!staff) filter.status = status === 'pending' || !status ? { $ne: 'pending' } : status;
       if (search) filter.$or = (staff ? ['name', 'phone', 'email', 'nid'] : ['name', 'phone']).map(key => ({ [key]: contains(search) }));
       const ledger = await loadLedger();
-      const map = rows => rows.map(row => (staff ? staffRow : directoryRow)(ledger, row));
+      const build = rows => rows.map(row => (staff ? staffRow : directoryRow)(ledger, row));
+      const map = async rows => (staff ? build(rows) : withAvatars(build(rows)));
       const columns = ['sl', 'name', 'phone', ...(staff ? ['email', 'nid', 'address', 'nominee', 'joinDate', 'monthly'] : []), 'status', 'paidCount', 'expectedCount', 'dueMonths', 'dueAmount', 'paidAmount'];
       // Dues are calculated, so sorting by them happens after loading.
-      if (['dueAmount', 'paidAmount'].includes(sort)) return sendRows(res, { rows: map(await Member.find(filter).lean()), query: req.input.query, name: 'members', columns });
+      if (['dueAmount', 'paidAmount'].includes(sort)) return sendRows(res, { rows: await map(await Member.find(filter).lean()), query: req.input.query, name: 'members', columns });
       await sendList(res, { model: Member, filter, query: req.input.query, map, name: 'members', columns });
     });
 
@@ -125,7 +136,10 @@ export default function memberRoutes(api) {
         const payment = paid.find(row => row.month === month);
         return { month, status: payment ? 'paid' : 'missed', amount: payment?.amount ?? 0, paidDate: payment?.paidDate ?? '', advance: month > ledger.settings.lastCollectionMonth };
       });
-      send(res, { ...(staff ? staffRow : directoryRow)(ledger, member), account, history,
+      const own = !staff && req.user.role === 'member' && String(req.user.memberId) === String(member._id);
+      const row = (staff ? staffRow : directoryRow)(ledger, member);
+      const [photo] = staff ? [row] : await withAvatars([row]);
+      send(res, { ...photo, ...(own ? ownDetails(member) : {}), account, history,
         ...(staff && allows(req.permissions, 'payments') ? { payments: (await Payment.find({ memberId: member._id }).sort({ month: -1 }).lean()).map(row => view(row)) } : {}) });
     });
 
@@ -163,17 +177,37 @@ export default function memberRoutes(api) {
     api.patch(`${base}/:id`, { tag, summary: 'Update a member', access: ['members', 'update'], body: updateBody }, update);
     api.patch(`${base}/:id/status`, { tag, summary: 'Approve, deactivate or reactivate', access: ['members', 'update'], body: z.strictObject({ status: STATUS }) }, update);
 
-    api.delete(`${base}/:id`, { tag, summary: 'Delete a member without financial history', access: ['members', 'delete'] }, async (req, res) => {
+    api.delete(`${base}/:id`, { tag, summary: 'Delete a member. One with payment history needs ?confirm=true (Super Admin or Admin) and loses that history too', access: ['members', 'delete'],
+      query: z.strictObject({ confirm: z.enum(['true', 'false']).optional() }) }, async (req, res) => {
       await transaction(async session => {
         await lock('finance', session);
         const row = await Member.findById(req.input.params.id).session(session);
         if (!row) throw notFound('Member not found');
-        for (const model of [Payment, Withdrawal, Submission]) {
-          if (await model.exists({ memberId: row._id }).session(session)) throw conflict('This member has payment history. Set the member to inactive instead.', 'HAS_HISTORY');
+        const filter = { memberId: row._id };
+        const removed = { deposits: await Payment.countDocuments(filter).session(session), withdrawals: await Withdrawal.countDocuments(filter).session(session), payments: await Submission.countDocuments(filter).session(session) };
+        if (removed.deposits + removed.withdrawals + removed.payments > 0) {
+          if (req.input.query.confirm !== 'true') {
+            throw conflict(`This member has payment history (${removed.deposits} deposits, ${removed.payments} payments, ${removed.withdrawals} withdrawals). Deleting the member removes all of it and takes the money out of the balance.`, 'HAS_HISTORY');
+          }
+          if (!PURGE_ROLES.has(req.user.role)) throw forbidden('Only a Super Admin or Admin can delete a member who has payment history.');
+          // Everything the member ever paid goes with them, so the balance is as if they never existed.
+          const submissions = await Submission.find(filter).session(session);
+          for (const submission of submissions) {
+            if (submission.status === 'verified' && submission.appliedAccountId) {
+              const profit = await Profit.findOne({ accountId: submission.appliedAccountId, month: submission.appliedMonth }).session(session);
+              if (!profit || profit.collected < submission.amount) throw conflict('A profit record this member paid into was edited. Correct it first, then try again.', 'PROFIT_CHANGED');
+              profit.collected -= submission.amount;
+              await profit.save({ session });
+            }
+          }
+          await LedgerEntry.deleteMany({ $or: [filter, { submissionId: { $in: submissions.map(item => item._id) } }] }, { session });
+          await Payment.deleteMany(filter, { session });
+          await Withdrawal.deleteMany(filter, { session });
+          await Submission.deleteMany(filter, { session });
         }
         await row.deleteOne({ session });
         await User.updateMany({ memberId: row._id }, { $set: { linkStatus: 'unverified' }, $unset: { memberId: 1 } }, { session });
-        await audit(actorOf(req), 'Deleted', 'members', row._id, { before: view(row), session });
+        await audit(actorOf(req), 'Deleted', 'members', row._id, { before: { ...view(row), removed }, session });
       });
       send(res, null, { message: 'Member deleted' });
     });

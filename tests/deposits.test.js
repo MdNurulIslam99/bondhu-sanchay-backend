@@ -31,4 +31,20 @@ test('an amount worth several months is split over the months, dues first, then 
     assert.deepEqual(more.months, ['2026-05', '2026-06']);
     assert.deepEqual((await months()).slice(-2), [['2026-05', 500], ['2026-06', 700]]);
   });
+
+  await t.test('a member with payment history is deleted only after a confirmation, together with that history', async () => {
+    const collected = async () => (await root.get('/dashboard')).totalCollection;
+    assert.equal(await collected() > 0, true);
+    const refused = await root.call('DELETE', `/members/${person.id}`);
+    assert.deepEqual([refused.status, refused.body.error.code], [409, 'HAS_HISTORY']);
+    const accountant = await app.staff('accountant');
+    assert.notEqual((await accountant.call('DELETE', `/members/${person.id}?confirm=true`)).status, 200);
+    assert.equal(await app.models.Member.countDocuments({ _id: person.id }), 1);
+    await root.ok('DELETE', `/members/${person.id}?confirm=true`);
+    assert.equal(await app.models.Member.countDocuments({ _id: person.id }), 0);
+    assert.equal(await app.models.Payment.countDocuments({ memberId: person.id }), 0);
+    assert.equal(await collected(), 0);
+    const kept = await app.models.AuditLog.findOne({ action: 'Deleted', entity: 'members' }).lean();
+    assert.equal(kept.before.removed.deposits > 0, true);
+  });
 });
