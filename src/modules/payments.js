@@ -74,6 +74,24 @@ async function changePayment(req, row, status, session) {
   row.status = status;
 }
 
+const followingMonth = key => {
+  const year = Number(key.slice(0, 4)), at = Number(key.slice(5, 7));
+  return at === 12 ? `${year + 1}-01` : `${year}-${String(at + 1).padStart(2, '0')}`;
+};
+
+/** The months an amount pays for: from the start month onward, skipping months that already have a live deposit. */
+async function monthsToPay(memberId, start, count, session) {
+  const taken = new Set((await Payment.find({ memberId, status: { $ne: 'reversed' }, month: { $gte: start } }, 'month').session(session).lean()).map(row => row.month));
+  const months = [];
+  for (let key = start; months.length < count; key = followingMonth(key)) if (!taken.has(key)) months.push(key);
+  return months;
+}
+
+/**
+ * Records a deposit. An amount worth two or more monthly deposits is split over that many months, starting at
+ * `month`: dues come first, and once nothing is due it carries on into the next months (advance). A leftover
+ * smaller than a month is added to the last month. A smaller amount is one deposit for `month`, as before.
+ */
 async function createDeposit(req, input) {
   const settings = await getSettings();
   const member = await resolveMember(input);
@@ -82,16 +100,29 @@ async function createDeposit(req, input) {
     const status = input.status || 'pending';
     if (status === 'reversed') throw invalid({ status: 'A new deposit cannot start as reversed' });
     if (member.status === 'pending') throw conflict('Approve the member before recording deposits.', 'MEMBER_PENDING');
-    const [row] = await Payment.create([{
-      memberId: member._id, month: input.month, amount: input.amount ?? settings.monthlyAmount, paidDate: input.paidDate || '',
-      method: input.method || '', trxId: input.trxId || '', trxKey: trxKeyOf(input.trxId), status, createdBy: req.user._id,
-    }], { session });
-    if (status === 'verified') await assertMonthFree(row, member, session);
-    await audit(actorOf(req), 'Created', 'payments', row._id, { after: view(row), session });
-    return row;
+    const amount = input.amount ?? settings.monthlyAmount;
+    const monthly = member.monthly || settings.monthlyAmount;
+    const count = Math.max(1, Math.floor(amount / monthly));
+    const months = count > 1 ? await monthsToPay(member._id, input.month, count, session) : [input.month];
+    const rows = [];
+    for (const [index, key] of months.entries()) {
+      const share = count > 1 ? monthly + (index === months.length - 1 ? amount - monthly * count : 0) : amount;
+      // The transaction ID belongs to the payment as a whole, so only its first deposit carries the duplicate-check key.
+      const [row] = await Payment.create([{
+        memberId: member._id, month: key, amount: share, paidDate: input.paidDate || '',
+        method: input.method || '', trxId: input.trxId || '', trxKey: index === 0 ? trxKeyOf(input.trxId) : undefined, status, createdBy: req.user._id,
+      }], { session });
+      if (status === 'verified') await assertMonthFree(row, member, session);
+      await audit(actorOf(req), 'Created', 'payments', row._id, { after: view(row), session });
+      rows.push(row);
+    }
+    return rows;
   });
-  return one(result);
+  const first = await one(result[0]);
+  return result.length > 1 ? { ...first, months: result.map(row => row.month), deposits: result.length, amount: result.reduce((total, row) => total + row.amount, 0) } : first;
 }
+
+const depositMessage = deposit => deposit.months ? `${deposit.deposits} monthly deposits recorded: ${deposit.months.join(', ')}` : 'Deposit recorded';
 
 function depositRoutes(api) {
   const tag = 'Monthly deposits';
@@ -155,7 +186,7 @@ function depositRoutes(api) {
     });
   }
   api.post('/admin/deposits', { tag, summary: 'Record a deposit', access: ['payments', 'create'], body: paymentCreate },
-    async (req, res) => send(res, await createDeposit(req, req.input.body), { status: 201, message: 'Deposit recorded' }));
+    async (req, res) => { const deposit = await createDeposit(req, req.input.body); send(res, deposit, { status: 201, message: depositMessage(deposit) }); });
 
   // The website and the admin panel both post to /payments: a body with `category` is a member's submission.
   api.post('/payments', { tag, summary: 'Staff record a deposit, or a member submits a payment (body has "category")', access: 'user', limit: limiter(60) }, async (req, res) => {
@@ -166,7 +197,8 @@ function depositRoutes(api) {
     if (!allows(req.permissions, 'payments', 'create')) throw forbidden();
     const parsed = paymentCreate.safeParse(req.body ?? {});
     if (!parsed.success) throw invalid(Object.fromEntries(parsed.error.issues.map(issue => [issue.path.join('.') || 'body', issue.message])));
-    send(res, await createDeposit(req, parsed.data), { status: 201, message: 'Deposit recorded' });
+    const deposit = await createDeposit(req, parsed.data);
+    send(res, deposit, { status: 201, message: depositMessage(deposit) });
   });
 }
 
