@@ -14,6 +14,7 @@ import {
 import { actorOf, audit, lock, transaction } from '../lib/tx.js';
 import { LoginAttempt, Member, PasswordReset, STAFF_ROLES, Session, User } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
+import { ownDetails } from './members.js';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_MS = 60 * 1000;
@@ -284,6 +285,6 @@ export default function authRoutes(api) {
     const member = await linkedMember(req.user);
     if (!member) return send(res, { member: null, membershipStatus: (await userView(req.user)).membershipStatus });
     const account = memberAccount(await loadLedger(), member);
-    send(res, { member: { id: String(member._id), sl: member.sl, name: member.name, phone: member.phone, joinDate: member.joinDate || '', monthly: member.monthly, status: member.status }, membershipStatus: 'approved', account });
+    send(res, { member: { id: String(member._id), sl: member.sl, name: member.name, phone: member.phone, joinDate: member.joinDate || '', monthly: member.monthly, status: member.status, ...ownDetails(member) }, membershipStatus: 'approved', account });
   });
 }

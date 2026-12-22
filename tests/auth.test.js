@@ -178,9 +178,16 @@ test('authentication, permissions, member privacy and password reset', { timeout
     const directory = await person.get('/members');
     assert.equal(directory.length >= 2, true);
     assert.equal(directory.some(row => 'nid' in row || 'address' in row || 'email' in row), false);
+    // A member sees their own email, address and nominee, but never their NID or anyone else's contact details.
     const detail = await person.get(`/members/${target.id}`);
-    assert.equal('nid' in detail || 'payments' in detail || 'email' in detail, false);
-    assert.equal((await person.get('/me/account')).member.name, 'Real Member');
+    assert.equal('nid' in detail || 'payments' in detail, false);
+    assert.deepEqual(['email', 'address', 'nominee'].map(key => key in detail), [true, true, true]);
+    const mine = (await person.get('/me/account')).member;
+    assert.equal(mine.name, 'Real Member');
+    assert.deepEqual(['email', 'address', 'nominee'].map(key => key in mine), [true, true, true]);
+    const other = directory.find(row => row.id !== target.id);
+    const otherDetail = await person.get(`/members/${other.id}`);
+    assert.equal('nid' in otherDetail || 'email' in otherDetail || 'address' in otherDetail || 'nominee' in otherDetail, false);
     await person.get('/dashboard');
     await person.get('/reports/monthly');
     await person.get('/profit-sheet');
