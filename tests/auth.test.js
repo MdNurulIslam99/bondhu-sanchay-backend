@@ -196,6 +196,17 @@ test('authentication, permissions, member privacy and password reset', { timeout
     assert.equal((await post('/auth/login', { identifier: 'real@example.test', password: 'Wrong12345' })).status, 401);
     await boss.ok('POST', `/member-accounts/${account.id}/approve`, undefined, 200);
     assert.equal((await logIn()).status, 200);
+
+    // An admin changing the member's mobile number or email must not lock the member out: the account follows.
+    await boss.ok('PATCH', `/members/${target.id}`, { phone: '01744444444' });
+    assert.equal((await logIn()).status, 200);
+    assert.equal((await post('/auth/login', { identifier: '01744444444', password: PASSWORD })).status, 200);
+    assert.equal((await post('/auth/login', { identifier: '01722222222', password: PASSWORD })).status, 401);
+    await boss.ok('PATCH', `/members/${target.id}`, { email: 'real.new@example.test' });
+    assert.equal((await post('/auth/login', { identifier: 'real.new@example.test', password: PASSWORD })).status, 200);
+    assert.equal((await person.call('GET', '/members')).status, 200);
+    await boss.ok('PATCH', `/members/${target.id}`, { email: 'real@example.test' });
+    assert.equal((await logIn()).status, 200);
   });
 
   await t.test('one-time code: same answer for any account, limited tries, never returned', async () => {
