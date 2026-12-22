@@ -191,6 +191,7 @@ export const InvestmentEntry = define('InvestmentEntry', 'investment_entries', {
   amount: money,
   monthlyProfit: money,
   firstProfitMonth: required(String),
+  firstProfitDate: { type: String, default: '' }, // the day it was chosen on; the profit itself runs by month
   status: choice(['running', 'completed', 'planned'], 'running'),
 }, [[{ accountId: 1, investDate: 1 }]]);
 
