@@ -207,6 +207,15 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.deepEqual([moved.firstProfitMonth, moved.firstProfitDate], ['2026-05', '2026-05-02']);
     assert.equal((await root.call('POST', '/investments', { name: 'Ashik', investDate: '2026-02-01', amount: 1000, monthlyProfit: 0 })).status, 422);
     await root.ok('DELETE', `/investments/${dated.id}`);
+    // Zero is a valid invest amount and monthly profit on create and edit; a negative one is not.
+    const zero = await root.ok('POST', '/investments', { name: 'Ashik', investDate: '2026-02-01', amount: 0, monthlyProfit: 0, firstProfitMonth: '2026-03' });
+    await root.ok('PATCH', `/investments/${entry.id}`, { amount: 0 });
+    await root.ok('PATCH', `/investments/${entry.id}`, { amount: 40000 });
+    for (const bad of [{ amount: -1 }, { monthlyProfit: -1 }]) {
+      assert.equal((await root.call('PATCH', `/investments/${zero.id}`, bad)).status, 422);
+      assert.equal((await root.call('POST', '/investments', { name: 'Ashik', investDate: '2026-02-01', amount: 0, monthlyProfit: 0, firstProfitMonth: '2026-03', ...bad })).status, 422);
+    }
+    await root.ok('DELETE', `/investments/${zero.id}`);
     assert.equal(await app.models.InvestmentAccount.countDocuments(), 1);
     const record = await root.ok('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 2000, note: 'January' });
     const again = await root.call('POST', '/profits', { account: 'Ashik', month: '2026-01', collected: 1 });

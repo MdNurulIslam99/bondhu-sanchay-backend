@@ -101,7 +101,7 @@ function accountRoutes(api) {
   }
 }
 
-const entryFields = { ...accountRefs, name: text(120), investDate: date, amount: positiveTaka, monthlyProfit: taka, firstProfitMonth: month, firstProfitDate: date, status: STATUS };
+const entryFields = { ...accountRefs, name: text(120), investDate: date, amount: taka, monthlyProfit: taka, firstProfitMonth: month, firstProfitDate: date, status: STATUS };
 // The first profit is given as a month, or as a date whose month is used. A date wins when both are sent.
 const entryCreate = z.strictObject(entryFields).partial().required({ investDate: true, amount: true, monthlyProfit: true })
   .refine(input => input.firstProfitMonth || input.firstProfitDate, { message: 'This field is required', path: ['firstProfitMonth'] });
