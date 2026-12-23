@@ -12,14 +12,24 @@ test('months and Dhaka dates', () => {
   assert.equal(maskPhone('01617850226'), '0161•••0226');
 });
 
-test('dues count unpaid months since joining; advances are money, not dues', () => {
+test('the money paid covers the months from the oldest; what is left is due; extra is advance', () => {
+  // Three verified deposits of 500 pay the three oldest months, whatever months they were recorded for.
   const dues = memberDues({ _id: 'm', status: 'active', monthly: 500 }, [pay('2025-11'), pay('2026-01'), pay('2026-03'), pay('2025-12', 'pending'), pay('2026-02', 'reversed')], settings);
-  assert.deepEqual(dues.dueMonths, ['2025-12', '2026-02']);
-  assert.equal(dues.dueAmount, 1000);
+  assert.deepEqual(dues.paidMonths, ['2025-11', '2025-12', '2026-01']);
+  assert.deepEqual(dues.dueMonths, ['2026-02']);
+  assert.equal(dues.dueAmount, 500);
   assert.equal(dues.paidAmount, 1500);
-  assert.equal(dues.paidCount, 2);
-  assert.deepEqual(dues.advanceMonths, ['2026-03']);
-  assert.equal(memberDues({ _id: 'x', status: 'active', monthly: 500, joinDate: '2026-01-15' }, [], settings).dueAmount, 1000);
+  assert.equal(dues.paidCount, 3);
+  assert.deepEqual(dues.advanceMonths, []);
+  // More money than there are months pays the next months in advance.
+  const ahead = memberDues({ _id: 'm', status: 'active', monthly: 500 }, ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04'].map(month => pay(month)), settings);
+  assert.deepEqual([ahead.dueMonths, ahead.advanceMonths, ahead.dueAmount], [[], ['2026-03', '2026-04'], 0]);
+  // A part payment leaves the rest of that month due.
+  const part = memberDues({ _id: 'm', status: 'active', monthly: 500 }, [{ ...pay('2025-11'), amount: 700 }], settings);
+  assert.deepEqual([part.paidCount, part.dueMonths, part.dueAmount], [1, ['2025-12', '2026-01', '2026-02'], 1300]);
+  // Everyone owes from the first collection month, whenever they joined: nobody pays less for joining late.
+  assert.equal(memberDues({ _id: 'x', status: 'active', monthly: 500, joinDate: '2026-01-15' }, [], settings).dueAmount, 2000);
+  assert.equal(memberDues({ _id: 'x', status: 'active', monthly: 500, joinDate: '2026-01-15' }, [], settings).dueMonths[0], settings.collectionStart);
   assert.equal(memberDues({ _id: 'x', status: 'pending', monthly: 500 }, [], settings).dueAmount, 0);
   assert.equal(memberDues({ _id: 'x', status: 'inactive', inactiveMonth: '2025-12', monthly: 500 }, [], settings).dueAmount, 1000);
 });

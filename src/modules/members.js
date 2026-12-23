@@ -131,10 +131,13 @@ export default function memberRoutes(api) {
       if (!member || (!staff && member.status === 'pending')) throw notFound('Member not found');
       const ledger = await loadLedger();
       const account = memberAccount(ledger, member);
-      const paid = ledger.payments.filter(row => String(row.memberId) === String(member._id));
+      // The money covers the months from the oldest on, so the n-th paid month shows the n-th deposit's amount and date.
+      const deposits = ledger.payments.filter(row => String(row.memberId) === String(member._id) && row.status === 'verified')
+        .sort((a, b) => a.month.localeCompare(b.month) || String(a.createdAt).localeCompare(String(b.createdAt)));
       const history = [...new Set([...account.expectedMonths, ...account.paidMonths])].sort().map(month => {
-        const payment = paid.find(row => row.month === month);
-        return { month, status: payment ? 'paid' : 'missed', amount: payment?.amount ?? 0, paidDate: payment?.paidDate ?? '', advance: month > ledger.settings.lastCollectionMonth };
+        const place = account.paidMonths.indexOf(month);
+        const payment = place >= 0 ? deposits[place] : null;
+        return { month, status: place >= 0 ? 'paid' : 'missed', amount: place >= 0 ? payment?.amount ?? member.monthly : 0, paidDate: payment?.paidDate ?? '', advance: month > ledger.settings.lastCollectionMonth };
       });
       const own = !staff && req.user.role === 'member' && String(req.user.memberId) === String(member._id);
       const row = (staff ? staffRow : directoryRow)(ledger, member);
