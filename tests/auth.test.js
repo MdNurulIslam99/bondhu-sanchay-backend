@@ -214,6 +214,14 @@ test('authentication, permissions, member privacy and password reset', { timeout
     assert.equal((await person.call('GET', '/members')).status, 200);
     await boss.ok('PATCH', `/members/${target.id}`, { email: 'real@example.test' });
     assert.equal((await logIn()).status, 200);
+    // Deleting the member deletes their website account too, and the login stops working.
+    const extra = await boss.ok('POST', '/members', { name: 'Leaver', phone: '01744000001', email: 'leaver@example.test', status: 'active' });
+    const joined = await post('/auth/signup', { name: 'Leaver', email: 'leaver@example.test', phone: '01744000001', password: PASSWORD, agreeToTerms: true });
+    assert.equal(joined.status, 201, JSON.stringify(joined.body));
+    await boss.ok('DELETE', `/members/${extra.id}`);
+    assert.equal(await app.models.User.countDocuments({ email: 'leaver@example.test' }), 0);
+    assert.equal(await app.models.Session.countDocuments({ userId: joined.body.data.user.id }), 0);
+    assert.equal((await post('/auth/login', { identifier: 'leaver@example.test', password: PASSWORD })).status, 401);
   });
 
   await t.test('one-time code: same answer for any account, limited tries, never returned', async () => {
