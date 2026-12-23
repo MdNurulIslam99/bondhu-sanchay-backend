@@ -21,9 +21,9 @@ const profitIn = (ledger, key) => sum(ledger.profits.filter(row => row.month ===
   + sum(ledger.submissions.filter(row => row.status === 'verified' && row.category === 'profit' && !row.appliedAccountId && (row.months?.[0] || row.date.slice(0, 7)) === key), row => row.amount);
 
 function monthDetail(ledger, key) {
-  const rows = allDues(ledger).filter(({ dues }) => dues.expectedMonths.includes(key)).map(({ member }) => {
-    const payment = ledger.payments.find(row => id(row.memberId) === id(member._id) && row.month === key);
-    return { memberId: id(member._id), sl: member.sl, name: member.name, status: payment ? 'paid' : 'missed', amount: payment?.amount ?? 0, expected: member.monthly };
+  const rows = allDues(ledger).filter(({ dues }) => dues.expectedMonths.includes(key)).map(({ member, dues }) => {
+    const paid = dues.paidMonths.includes(key);
+    return { memberId: id(member._id), sl: member.sl, name: member.name, status: paid ? 'paid' : 'missed', amount: paid ? member.monthly : 0, expected: member.monthly };
   });
   const paid = rows.filter(row => row.status === 'paid').length;
   return { month: key, paid, unpaid: rows.length - paid, collected: collectedIn(ledger, key), expected: sum(rows, row => row.expected), rows };

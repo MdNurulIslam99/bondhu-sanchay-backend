@@ -21,30 +21,39 @@ export function monthsBetween(from, to) {
   return months;
 }
 
+const followingMonth = key => {
+  const [year, month] = key.split('-').map(Number);
+  return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+};
+
 /**
- * A member owes every collection month since joining that has no verified deposit.
- * Pending applicants owe nothing; inactive members stop at the month they became inactive.
- * Deposits for later months are advances: they count as paid money but never as due.
+ * What a member owes. Everyone owes every collection month from the first one, whenever they joined.
+ * The money they have paid (verified deposits) covers those months from the oldest on, one monthly amount
+ * each; the months left over are due. Whatever is paid beyond the last collection month is paid in advance,
+ * and the advance months are the ones right after it. Pending applicants owe nothing; inactive members
+ * stop at the month they became inactive.
  */
 export function memberDues(member, payments, settings) {
-  const joined = member.joinDate?.slice(0, 7);
-  const start = joined && joined > settings.collectionStart ? joined : settings.collectionStart;
+  const start = settings.collectionStart;
   let end = settings.lastCollectionMonth;
   if (member.status === 'inactive' && member.inactiveMonth && member.inactiveMonth < end) end = member.inactiveMonth;
   const expected = member.status === 'pending' ? [] : monthsBetween(start, end);
   const verified = payments.filter(row => id(row.memberId) === id(member._id) && row.status === 'verified');
-  const paid = new Set(verified.map(row => row.month));
-  const dueMonths = expected.filter(month => !paid.has(month));
-  const advanceMonths = [...paid].filter(month => month > settings.lastCollectionMonth).sort();
+  const paidAmount = sum(verified, row => row.amount);
+  const covered = member.monthly > 0 ? Math.floor(paidAmount / member.monthly) : 0;
+  const paidInside = Math.min(covered, expected.length);
+  const advanceMonths = [];
+  for (let key = followingMonth(end); advanceMonths.length < covered - expected.length; key = followingMonth(key)) advanceMonths.push(key);
+  const dueMonths = expected.slice(paidInside);
   return {
     expectedMonths: expected,
     expectedCount: expected.length,
-    paidMonths: [...paid].sort(),
-    paidCount: expected.length - dueMonths.length,
+    paidMonths: [...expected.slice(0, paidInside), ...advanceMonths],
+    paidCount: paidInside,
     dueMonths,
     advanceMonths,
-    paidAmount: sum(verified, row => row.amount),
-    dueAmount: dueMonths.length * member.monthly,
+    paidAmount,
+    dueAmount: Math.max(0, expected.length * member.monthly - paidAmount),
   };
 }
 

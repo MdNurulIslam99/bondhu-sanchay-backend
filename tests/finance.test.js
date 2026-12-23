@@ -246,8 +246,9 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
 
   await t.test('dues, reports, profit sheet and overview agree', async () => {
     const dues = (await root.call('GET', '/dues?sort=dueAmount&order=desc')).body;
-    assert.deepEqual(dues.data.map(row => [row.name, row.dueAmount]), [['Karim Uddin', 1000], ['Rahim', 0]]);
-    assert.deepEqual([dues.totals.due, dues.totals.paid], [1000, await collection()]);
+    assert.deepEqual(dues.data.map(row => [row.name, row.dueAmount]), [['Karim Uddin', 1000], ['Rahim', 100]]);
+    // The money decides: a deposit that is short of the monthly amount leaves the missing part due.
+    assert.deepEqual([dues.totals.due, dues.totals.paid], [1100, await collection()]);
     const report = await root.get('/reports/monthly?year=2026');
     assert.equal(report.rows.reduce((total, row) => total + row.collected, 0), report.summary.collected);
     assert.equal(report.summary.cash, report.summary.collected + report.summary.profit - report.summary.invested - report.summary.paidOut);
