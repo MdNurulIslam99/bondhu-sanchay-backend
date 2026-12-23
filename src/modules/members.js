@@ -6,7 +6,7 @@ import { allows } from '../lib/permissions.js';
 import { contains, send, sendList, sendRows } from '../lib/respond.js';
 import { date, email, listQuery, objectId, optionalPhone, optionalText, positiveTaka, text } from '../lib/schemas.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
-import { LedgerEntry, Member, Payment, Profit, Submission, User, Withdrawal } from '../models/index.js';
+import { LedgerEntry, Member, Payment, Profit, Session, Submission, User, Withdrawal } from '../models/index.js';
 import { loadLedger, memberAccount } from './ledger.js';
 import { getSettings } from './settings.js';
 
@@ -177,7 +177,7 @@ export default function memberRoutes(api) {
     api.patch(`${base}/:id`, { tag, summary: 'Update a member', access: ['members', 'update'], body: updateBody }, update);
     api.patch(`${base}/:id/status`, { tag, summary: 'Approve, deactivate or reactivate', access: ['members', 'update'], body: z.strictObject({ status: STATUS }) }, update);
 
-    api.delete(`${base}/:id`, { tag, summary: 'Delete a member. One with payment history needs ?confirm=true (Super Admin or Admin) and loses that history too', access: ['members', 'delete'],
+    api.delete(`${base}/:id`, { tag, summary: 'Delete a member and their website account. One with payment history needs ?confirm=true (Super Admin or Admin) and loses that history too', access: ['members', 'delete'],
       query: z.strictObject({ confirm: z.enum(['true', 'false']).optional() }) }, async (req, res) => {
       await transaction(async session => {
         await lock('finance', session);
@@ -206,7 +206,11 @@ export default function memberRoutes(api) {
           await Submission.deleteMany(filter, { session });
         }
         await row.deleteOne({ session });
-        await User.updateMany({ memberId: row._id }, { $set: { linkStatus: 'unverified' }, $unset: { memberId: 1 } }, { session });
+        // The member's website account goes with them, and so does any login still open on it.
+        const accounts = await User.find({ memberId: row._id, role: 'member' }, '_id').session(session).lean();
+        removed.accounts = accounts.length;
+        await Session.deleteMany({ userId: { $in: accounts.map(account => account._id) } }, { session });
+        await User.deleteMany({ _id: { $in: accounts.map(account => account._id) } }, { session });
         await audit(actorOf(req), 'Deleted', 'members', row._id, { before: { ...view(row), removed }, session });
       });
       send(res, null, { message: 'Member deleted' });
