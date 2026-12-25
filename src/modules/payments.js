@@ -1,6 +1,7 @@
 // Monthly deposits and withdrawals. A deposit is normally reversed; only a super admin or admin can delete one.
 // Withdrawals are never deleted, only rejected.
 import { z } from 'zod';
+import { sum } from '../domain/calculations.js';
 import { conflict, forbidden, invalid, notFound } from '../lib/errors.js';
 import { allows } from '../lib/permissions.js';
 import { contains, send, sendList } from '../lib/respond.js';
@@ -8,6 +9,7 @@ import { date, listQuery, month, objectId, optionalText, positiveTaka, text } fr
 import { limiter } from '../lib/security.js';
 import { actorOf, audit, lock, transaction, view } from '../lib/tx.js';
 import { LedgerEntry, Member, PAYMENT_TYPES, Payment, Withdrawal } from '../models/index.js';
+import { loadLedger, memberAccount } from './ledger.js';
 import { memberRefs, resolveMember } from './members.js';
 import { getSettings } from './settings.js';
 import { DELETE_ROLES, memberSubmit, parseMemberSubmission, submissionView, trxKeyOf } from './submissions.js';
@@ -202,6 +204,21 @@ function depositRoutes(api) {
   });
 }
 
+/**
+ * A member can never take out more than they have: deposits plus profit share, minus what was already paid out.
+ * Requests that are still open (pending or approved) count too, so two requests cannot each pass on their own.
+ * Call it inside the finance lock, so the balance cannot change between the check and the save.
+ */
+async function assertWithinBalance(memberId, amount, ownId, session) {
+  const member = await Member.findById(memberId).session(session);
+  if (!member || member.status === 'pending') throw conflict('Approve the member before recording withdrawals.', 'MEMBER_PENDING');
+  const open = await Withdrawal.find({ memberId, status: { $in: ['pending', 'approved'] }, ...(ownId ? { _id: { $ne: ownId } } : {}) }, 'amount').session(session).lean();
+  const available = memberAccount(await loadLedger(), member).currentValue - sum(open, row => row.amount);
+  if (amount > available) {
+    throw invalid({ amount: `More than this member can take out. Available: ${Math.max(0, available)} taka.` }, 'The amount is more than the member\'s balance.');
+  }
+}
+
 function withdrawalRoutes(api) {
   const tag = 'Withdrawals';
   const query = listQuery({ sort: ['date', 'amount', 'status', 'createdAt'], filters: { status: WITHDRAWAL_STATUS.optional(), memberId: objectId.optional() } });
@@ -226,6 +243,10 @@ function withdrawalRoutes(api) {
         if (!WITHDRAWAL_NEXT[row.status].includes(input.status)) throw conflict(`A ${row.status} request cannot become ${input.status}.`, 'INVALID_TRANSITION');
         row.status = input.status;
       }
+      // Re-checked on every change that keeps money going out: a new amount or member, approval, and the final payment.
+      if (['pending', 'approved', 'paid'].includes(row.status) && (Object.keys(patch).length || ['approved', 'paid'].includes(input.status))) {
+        await assertWithinBalance(row.memberId, row.amount, row._id, session);
+      }
       await row.save({ session });
       await audit(actorOf(req), 'Updated', 'withdrawals', row._id, { before, after: view(row), session });
       return row;
@@ -247,6 +268,7 @@ function withdrawalRoutes(api) {
       const member = await resolveMember(input);
       const row = await transaction(async session => {
         await lock('finance', session);
+        await assertWithinBalance(member._id, input.amount, null, session);
         const [created] = await Withdrawal.create([{ memberId: member._id, amount: input.amount, reason: input.reason, date: input.date }], { session });
         await audit(actorOf(req), 'Created', 'withdrawals', created._id, { after: view(created), session });
         return created;
