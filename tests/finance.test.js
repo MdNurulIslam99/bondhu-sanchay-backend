@@ -197,6 +197,22 @@ test('payments, submissions, withdrawals, investments and reports', { timeout: 1
     assert.equal((await root.call('DELETE', `/withdrawals/${other.id}`)).status, 404);
   });
 
+  await t.test('a withdrawal can never be more than the member has, and open requests hold their amount', async () => {
+    const have = (await root.get(`/members/${rahim.id}`)).account.currentValue;
+    assert.ok(have > 1);
+    const ask = amount => root.call('POST', '/withdrawals', { memberId: rahim.id, amount, reason: 'Check', date: '2026-03-11' });
+    assert.equal((await ask(have + 1)).status, 422);
+    // The whole balance is allowed once; while that request is open, nothing more can be asked for.
+    const all = await root.ok('POST', '/withdrawals', { memberId: rahim.id, amount: have, reason: 'All', date: '2026-03-11' });
+    assert.equal((await ask(1)).status, 422);
+    assert.equal((await root.call('PATCH', `/withdrawals/${all.id}`, { amount: have + 1 })).status, 422);
+    // A rejected request frees the money again.
+    await root.ok('PATCH', `/withdrawals/${all.id}/status`, { status: 'rejected' });
+    const again = await ask(have);
+    assert.equal(again.status, 201);
+    await root.ok('PATCH', `/withdrawals/${again.body.data.id}/status`, { status: 'rejected' });
+  });
+
   await t.test('investment accounts, profit uniqueness, rename and guarded delete', async () => {
     const entry = await root.ok('POST', '/investments', { name: 'Ashik', investDate: '2026-01-01', amount: 40000, monthlyProfit: 2000, firstProfitMonth: '2026-01', status: 'running' });
     await root.ok('POST', '/investments', { name: 'ashik', investDate: '2026-02-01', amount: 10000, monthlyProfit: 400, firstProfitMonth: '2026-03' });
